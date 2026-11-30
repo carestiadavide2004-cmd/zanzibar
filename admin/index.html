@@ -11,7 +11,7 @@
     if (/\/admin$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d4a3a'/%3E%3Ctext x='16' y='22' font-size='17' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23faf6f2'%3EZ%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="admin.css?v=20261130">
+  <link rel="stylesheet" href="admin.css?v=20261130b">
 </head>
 <body>
 
@@ -102,7 +102,8 @@
           <p class="eyebrow">Sito del bar</p>
           <h1 class="title">Pausa <em>pranzo</em></h1>
         </div>
-        <div class="dash__actions dash__actions--one">
+        <div class="dash__actions">
+          <button class="btn btn--ghost" type="button" id="lunchGroupNewBtn">+ Nuovo gruppo</button>
           <button class="btn btn--dark" type="button" id="lunchNewBtn">+ Piatto</button>
         </div>
       </div>
@@ -176,7 +177,7 @@
           <label><input type="radio" name="lunchFilter" value="all" checked><span>Tutti</span></label>
           <label><input type="radio" name="lunchFilter" value="available"><span>Solo disponibili</span></label>
         </div>
-        <button type="button" class="link-btn lunch-sort" id="lunchSortBtn" aria-pressed="false" aria-controls="lunchGroups">Ordina o elimina piatti</button>
+        <button type="button" class="link-btn lunch-sort" id="lunchSortBtn" aria-pressed="false" aria-controls="lunchGroups">Ordina o elimina</button>
       </div>
 
       <div id="lunchGroups"></div>
@@ -354,14 +355,13 @@
           <input type="text" id="lName" name="name" maxlength="80" required placeholder="es. Amatriciana" autocomplete="off">
         </div>
 
-        <fieldset class="field">
-          <legend>Gruppo *</legend>
-          <div class="segmented segmented--three">
-            <label><input type="radio" name="group" value="primo" checked><span>Primo</span></label>
-            <label><input type="radio" name="group" value="secondo"><span>Secondo</span></label>
-            <label><input type="radio" name="group" value="contorno"><span>Contorno</span></label>
+        <div class="field">
+          <label for="lGroup">Gruppo *</label>
+          <div class="group-pick">
+            <select id="lGroup" name="group"><option value="primo">Primi</option></select>
+            <button type="button" class="icon-btn icon-btn--add" id="lGroupNew" aria-label="Crea un nuovo gruppo" title="Nuovo gruppo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           </div>
-        </fieldset>
+        </div>
 
         <div class="field">
           <label for="lPrice">Prezzo <span class="opt">facoltativo</span></label>
@@ -449,6 +449,25 @@
     </form>
   </div>
 
+  <!-- ============ GRUPPO DELLA PAUSA PRANZO (nuovo / rinomina) ============ -->
+  <div class="modal" id="groupDialog" role="dialog" aria-modal="true" aria-labelledby="groupFormTitle" hidden>
+    <div class="modal__backdrop" data-close-group></div>
+    <form class="modal__box" id="groupForm" novalidate>
+      <p class="eyebrow">Pausa pranzo</p>
+      <h2 class="modal__title" id="groupFormTitle">Nuovo gruppo</h2>
+      <div class="field">
+        <label for="gName">Nome del gruppo *</label>
+        <input type="text" id="gName" name="name" maxlength="40" required placeholder="es. Dolci" autocomplete="off">
+        <p class="field__hint" id="groupHint">Il gruppo compare in fondo all'elenco: puoi spostarlo con le frecce.</p>
+      </div>
+      <p class="form-msg" id="groupFormMsg" role="alert"></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" data-close-group>Annulla</button>
+        <button type="submit" class="btn btn--dark" id="groupSaveBtn">Crea</button>
+      </div>
+    </form>
+  </div>
+
   <!-- ============ CONFERMA ELIMINAZIONE ============ -->
   <div class="modal" id="confirmDialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" hidden>
     <div class="modal__backdrop" data-cancel></div>
@@ -466,6 +485,6 @@
 
   <script src="../firebase-config.js?v=20261124b"></script>
   <script src="../data.js?v=20261124b"></script>
-  <script type="module" src="admin.js?v=20261130"></script>
+  <script type="module" src="admin.js?v=20261130b"></script>
 </body>
 </html>

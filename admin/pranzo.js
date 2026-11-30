@@ -2,8 +2,9 @@
    Zanzibar — pannello, scheda "Sito bar" → Pausa pranzo
    I dati servono al sito del bar (zanzibartorre.com), che li legge senza login.
    Collezioni (dettagli in PRANZO-DATI.md):
-     "lunchDishes"   { name, group ("primo" | "secondo" | "contorno"), price (euro o null), available,
-                       hasPhoto, siteImage, order }
+     "lunchDishes"   { name, group ("primo" | "secondo" | "contorno" | ID di un gruppo in lunchGroups),
+                       price (euro o null), available, hasPhoto, siteImage, order }
+     "lunchGroups"   { name (max 40), order } → gruppi dei piatti (vuota = Primi, Secondi, Contorni)
      "lunchThumbs"   { data } → foto piccola (240 px, sotto i 25 KB), stesso ID del piatto
      "lunchPhotos"   { data } → foto grande (900 px, sotto i 150 KB), stesso ID del piatto
      "lunchSettings/main" { rotationChangedAt, offerActive, offerPrice, ordersActive, ordersFrom, ordersTo, ordersDays }
@@ -15,12 +16,16 @@ import {
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
-const GROUPS = [
-  { key: "primo", title: "Primi", add: "un primo" },
-  { key: "secondo", title: "Secondi", add: "un secondo" },
-  { key: "contorno", title: "Contorni", add: "un contorno" }
+// Gruppi predefiniti: valgono finché la collezione lunchGroups è vuota.
+// Primi e Secondi esistono sempre (servono all'offerta "Primo + secondo + caffè") e non si eliminano.
+const DEFAULT_GROUPS = [
+  { id: "primo", name: "Primi", order: 1, add: "un primo" },
+  { id: "secondo", name: "Secondi", order: 2, add: "un secondo" },
+  { id: "contorno", name: "Contorni", order: 3, add: "un contorno" }
 ];
-const GROUP_KEYS = GROUPS.map((g) => g.key);
+const FIXED_GROUPS = ["primo", "secondo"];
+const GROUP_KEYS = DEFAULT_GROUPS.map((g) => g.id);   // gruppi dell'importazione
+const GROUP_NAME_MAX = 40;
 
 // Foto già presenti nel sito del bar (assets/img/<nome>-640.webp e -1280.webp)
 const SITE_IMG = "https://zanzibartorre.com/assets/img/";
@@ -112,8 +117,10 @@ export function initPranzo(ctx) {
   const dishesCol = collection(db, "lunchDishes");
   const thumbsCol = collection(db, "lunchThumbs");
   const settingsRef = doc(db, "lunchSettings", "main");
+  const groupsCol = collection(db, "lunchGroups");
 
   let dishes = [];
+  let groupDocs = [];
   let thumbs = {};
   let settings = {};
   let loaded = false;
@@ -166,6 +173,11 @@ export function initPranzo(ctx) {
         snap.docs.forEach((d) => { const v = d.data().data; if (typeof v === "string") thumbs[d.id] = v; });
         if (loaded) renderList();
       }, onError),
+      onSnapshot(groupsCol, (snap) => {
+        groupDocs = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+        if (loaded) renderList();
+        if (!drawer.hidden) fillGroupSelect(F.group.value);
+      }, onError),
       onSnapshot(settingsRef, (snap) => {
         settings = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : {};
         renderRotation();
@@ -176,6 +188,156 @@ export function initPranzo(ctx) {
   }
 
   const ofGroup = (g) => dishes.filter((d) => d.group === g);
+
+  /* ---------- Gruppi ---------- */
+  // Elenco dei gruppi nell'ordine giusto: documenti di lunchGroups (o i tre predefiniti se è vuota),
+  // sempre con Primi e Secondi. In fondo, gli eventuali piatti con un gruppo che non c'è più.
+  function groupList() {
+    const def = (id) => DEFAULT_GROUPS.find((x) => x.id === id);
+    let list;
+    if (!groupDocs.length) list = DEFAULT_GROUPS.map((g) => ({ ...g, saved: false }));
+    else {
+      list = groupDocs.map((g) => ({
+        id: g.id, name: String(g.name || "").trim() || (def(g.id) ? def(g.id).name : "Gruppo"),
+        order: Number(g.order) || 0, add: def(g.id) ? def(g.id).add : "", saved: true
+      }));
+      FIXED_GROUPS.forEach((id) => { if (!list.some((g) => g.id === id)) list.push({ ...def(id), saved: false }); });
+    }
+    list.sort(byOrder);
+    dishes.forEach((d) => {
+      if (d.group && !list.some((g) => g.id === d.group)) {
+        list.push({ id: d.group, name: def(d.group) ? def(d.group).name : "Senza gruppo", order: 1e6, add: "", saved: false, orphan: true });
+      }
+    });
+    return list;
+  }
+  const realGroups = () => groupList().filter((g) => !g.orphan);
+
+  // Scrive l'elenco completo dei gruppi (posizioni 1, 2, 3…) solo dove il documento manca o cambia
+  function writeGroups(batch, list) {
+    list.forEach((g, i) => {
+      const cur = groupDocs.find((x) => x.id === g.id);
+      if (cur && cur.name === g.name && Number(cur.order) === i + 1) return;
+      const data = { name: g.name, order: i + 1, updatedAt: serverTimestamp() };
+      if (!cur) data.createdAt = serverTimestamp();
+      batch.set(doc(groupsCol, g.id), data, { merge: true });
+    });
+  }
+  const cleanName = (t) => String(t).replace(/\s+/g, " ").trim();
+  function nameError(name, selfId) {
+    if (!name) return "Scrivi il nome del gruppo.";
+    if (name.length > GROUP_NAME_MAX) return `Il nome può avere al massimo ${GROUP_NAME_MAX} caratteri.`;
+    const same = realGroups().find((g) => g.id !== selfId && g.name.toLocaleLowerCase("it") === name.toLocaleLowerCase("it"));
+    return same ? `Esiste già un gruppo che si chiama "${same.name}".` : "";
+  }
+
+  async function createGroup(name) {
+    const list = realGroups();
+    const ref = doc(groupsCol);
+    list.push({ id: ref.id, name });
+    const batch = writeBatch(db);
+    writeGroups(batch, list);
+    await confirmed(batch.commit());
+    showToast(`Gruppo "${name}" creato`);
+    return ref.id;
+  }
+  async function renameGroup(id, name) {
+    const batch = writeBatch(db);
+    writeGroups(batch, realGroups().map((g) => (g.id === id ? { ...g, name } : g)));
+    await confirmed(batch.commit());
+    showToast(`Gruppo rinominato in "${name}"`);
+  }
+  async function moveGroup(id, dir) {
+    const list = realGroups();
+    const i = list.findIndex((g) => g.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    const batch = writeBatch(db);
+    writeGroups(batch, list);
+    try { await confirmed(batch.commit()); } catch (err) { reportError("Spostamento gruppo", err); }
+  }
+  function askDeleteGroup(g) {
+    if (FIXED_GROUPS.includes(g.id)) return;
+    const n = ofGroup(g.id).length;
+    if (n) {
+      showToast(`"${g.name}" ha ${n === 1 ? "un piatto" : n + " piatti"}: spostali in un altro gruppo o eliminali, poi elimina il gruppo.`, true);
+      return;
+    }
+    askConfirm({
+      title: "Eliminare il gruppo?",
+      text: `Il gruppo "${g.name}" è vuoto e verrà eliminato. Non si può annullare.`,
+      ok: "Elimina",
+      run: async () => {
+        if (ofGroup(g.id).length) { showToast("Nel frattempo il gruppo ha ricevuto dei piatti: non è stato eliminato.", true); return; }
+        const batch = writeBatch(db);
+        writeGroups(batch, realGroups().filter((x) => x.id !== g.id));
+        batch.delete(doc(groupsCol, g.id));
+        await confirmed(batch.commit());
+        showToast(`Gruppo "${g.name}" eliminato`);
+      }
+    });
+  }
+
+  // Finestra "Nuovo gruppo" / "Rinomina gruppo" (con il suo ritorno del focus: può aprirsi sopra il modulo del piatto)
+  const groupDialog = $("#groupDialog");
+  const groupForm = $("#groupForm");
+  const groupMsg = $("#groupFormMsg");
+  const groupSave = $("#groupSaveBtn");
+  let groupTarget = null;   // { id } per rinominare, { pick: true } se aperto dal modulo del piatto
+  let groupReturn = null;
+  function openGroupDialog(target) {
+    groupTarget = target || {};
+    groupReturn = document.activeElement;
+    const g = groupTarget.id ? groupList().find((x) => x.id === groupTarget.id) : null;
+    groupForm.reset();
+    groupMsg.textContent = "";
+    groupForm.elements.name.classList.remove("is-invalid");
+    groupForm.elements.name.value = g ? g.name : "";
+    $("#groupFormTitle").textContent = g ? "Rinomina il gruppo" : "Nuovo gruppo";
+    $("#groupHint").textContent = g
+      ? (FIXED_GROUPS.includes(g.id) ? "Serve all'offerta “Primo + secondo + caffè”: si può rinominare ma non eliminare." : "Il nome compare anche sul sito del bar.")
+      : "Il gruppo compare in fondo all'elenco: puoi spostarlo con le frecce.";
+    groupSave.textContent = g ? "Salva" : "Crea";
+    groupDialog.hidden = false;
+    document.body.classList.add("no-scroll");
+    requestAnimationFrame(() => requestAnimationFrame(() => groupDialog.classList.add("is-open")));
+    if (window.matchMedia("(hover: hover)").matches) setTimeout(() => groupForm.elements.name.focus({ preventScroll: true }), 300);
+  }
+  function closeGroupDialog(focusBack = true) {
+    if (groupDialog.hidden) return;
+    groupDialog.classList.remove("is-open");
+    if (!$$(".drawer, .modal").some((x) => x !== groupDialog && !x.hidden)) document.body.classList.remove("no-scroll");
+    setTimeout(() => { if (!groupDialog.classList.contains("is-open")) groupDialog.hidden = true; }, 450);
+    if (focusBack && groupReturn && document.contains(groupReturn)) groupReturn.focus({ preventScroll: true });
+  }
+  $$("[data-close-group]").forEach((el) => el.addEventListener("click", () => closeGroupDialog()));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !groupDialog.hidden && $("#confirmDialog").hidden) closeGroupDialog();
+  });
+  groupForm.addEventListener("input", () => { groupForm.elements.name.classList.remove("is-invalid"); groupMsg.textContent = ""; });
+  groupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = cleanName(groupForm.elements.name.value);
+    const err = nameError(name, groupTarget.id);
+    if (err) { groupForm.elements.name.classList.add("is-invalid"); groupMsg.textContent = err; return; }
+    groupSave.disabled = true;
+    const label = groupSave.textContent;
+    groupSave.textContent = "Salvataggio…";
+    try {
+      if (groupTarget.id) await renameGroup(groupTarget.id, name);
+      else {
+        const id = await createGroup(name);
+        if (groupTarget.pick && !drawer.hidden) fillGroupSelect(id, { id, name });
+      }
+      closeGroupDialog();
+    } catch (err2) {
+      groupMsg.textContent = reportError("Salvataggio gruppo", err2);
+    } finally {
+      groupSave.disabled = false;
+      groupSave.textContent = label;
+    }
+  });
+  $("#lunchGroupNewBtn").addEventListener("click", () => openGroupDialog());
   const dishById = (id) => dishes.find((d) => d.id === id);
 
   function render() {
@@ -210,10 +372,11 @@ export function initPranzo(ctx) {
   const icons = {
     trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>',
     up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
-    down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>'
   };
   const iconBtn = (action, icon, label, disabled = false) =>
-    `<button type="button" class="icon-btn${action === "lunch-delete" ? " icon-btn--danger" : ""}" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}"${disabled ? " disabled" : ""}>${icons[icon]}</button>`;
+    `<button type="button" class="icon-btn${/delete$/.test(action) ? " icon-btn--danger" : ""}" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}"${disabled ? " disabled" : ""}>${icons[icon]}</button>`;
 
   // Miniatura: foto caricata dal pannello, altrimenti quella del sito del bar, altrimenti l'iniziale
   function thumbHtml(d) {
@@ -258,27 +421,32 @@ export function initPranzo(ctx) {
     $("#lunchToolbar").hidden = empty;
     const onlyAvailable = filter === "available";
     let shown = 0;
-    $("#lunchGroups").innerHTML = empty ? "" : GROUPS.map((g) => {
-      const all = ofGroup(g.key);
+    const groups = groupList();
+    const real = groups.filter((g) => !g.orphan);
+    $("#lunchGroups").innerHTML = empty ? "" : groups.map((g) => {
+      const all = ofGroup(g.id);
       const list = onlyAvailable ? all.filter((d) => d.available === true) : all;
       if (onlyAvailable && !list.length) return "";
       shown += list.length;
       const n = all.filter((d) => d.available === true).length;
+      const k = real.indexOf(g);
+      const actions = onlyAvailable || g.orphan ? "" : `<div class="lgroup__actions">
+              ${iconBtn("group-up", "up", `Sposta su il gruppo ${g.name}`, k === 0)}${iconBtn("group-down", "down", `Sposta giù il gruppo ${g.name}`, k === real.length - 1)}
+              ${FIXED_GROUPS.includes(g.id) ? '<span class="lgroup__spazio" aria-hidden="true"></span>' : iconBtn("group-delete", "trash", `Elimina il gruppo ${g.name}`)}</div>`;
       return `
-        <section class="group lgroup" data-group="${g.key}">
+        <section class="group lgroup" data-group="${esc(g.id)}">
           <header class="lgroup__head">
-            <h2 class="lgroup__title">${g.title}</h2>
-            <span class="lgroup__count">${n} su ${all.length} disponibili</span>
+            <div class="lgroup__name"><h2 class="lgroup__title">${esc(g.name)}</h2>${g.orphan ? "" : iconBtn("group-rename", "edit", `Rinomina il gruppo ${g.name}`)}</div>
+            <div class="lgroup__side"><span class="lgroup__count">${n} su ${all.length} disponibili</span>${actions}</div>
           </header>
           <div class="group__rows">${list.map((d) => rowHtml(d, all.indexOf(d), all.length)).join("") ||
             `<p class="group__empty">Nessun piatto in questo gruppo.</p>`}</div>
-          ${onlyAvailable ? "" : `<button type="button" class="group__add" data-action="lunch-add">+ Aggiungi ${g.add}</button>`}
+          ${onlyAvailable || g.orphan ? "" : `<button type="button" class="group__add" data-action="lunch-add">+ Aggiungi ${g.add ? esc(g.add) : "un piatto a “" + esc(g.name) + "”"}</button>`}
         </section>`;
     }).join("");
     $("#lunchNoResults").hidden = empty || !onlyAvailable || shown > 0;
-    // dati di piatti senza gruppo valido (non dovrebbe succedere: le regole lo impediscono)
-    const others = dishes.filter((d) => !GROUP_KEYS.includes(d.group));
-    if (others.length) console.warn("[admin] Piatti con gruppo non valido:", others.map((d) => d.id));
+    const others = groups.filter((g) => g.orphan);
+    if (others.length) console.warn("[admin] Piatti con un gruppo che non esiste più:", others.map((g) => g.id));
   }
 
   $$('input[name="lunchFilter"]').forEach((r) => r.addEventListener("change", () => {
@@ -293,7 +461,7 @@ export function initPranzo(ctx) {
   sortBtn.addEventListener("click", () => {
     const on = sortBtn.getAttribute("aria-pressed") !== "true";
     sortBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    sortBtn.textContent = on ? "Fatto" : "Ordina o elimina piatti";
+    sortBtn.textContent = on ? "Fatto" : "Ordina o elimina";
     groupsEl.classList.toggle("is-sorting", on);
   });
   groupsEl.addEventListener("click", (e) => {
@@ -302,7 +470,12 @@ export function initPranzo(ctx) {
     const row = btn.closest(".lrow");
     const dish = row ? dishById(row.dataset.id) : null;
     const group = btn.closest(".lgroup");
+    const g = group ? groupList().find((x) => x.id === group.dataset.group) : null;
     switch (btn.dataset.action) {
+      case "group-rename": return g && openGroupDialog({ id: g.id });
+      case "group-up": return g && moveGroup(g.id, -1);
+      case "group-down": return g && moveGroup(g.id, 1);
+      case "group-delete": return g && askDeleteGroup(g);
       case "lunch-edit": return dish && openForm(dish);
       case "lunch-up": return dish && reorder(dish, -1);
       case "lunch-down": return dish && reorder(dish, 1);
@@ -514,7 +687,7 @@ export function initPranzo(ctx) {
     saveBtn.textContent = dish ? "Salva" : "Aggiungi";
     const d = dish || {};
     F.name.value = d.name || "";
-    F.group.value = GROUP_KEYS.includes(d.group) ? d.group : GROUP_KEYS.includes(group) ? group : "primo";
+    fillGroupSelect(d.group || group || "primo");
     F.price.value = hasPrice(d.price) ? money(d.price) : "";
     F.available.checked = dish ? d.available === true : false;
     photo = { next: undefined, token: photo.token + 1 };
@@ -527,12 +700,23 @@ export function initPranzo(ctx) {
   }
   const closeForm = () => closeLayer(drawer, 700);
 
+  // Menu "Gruppo" del modulo: tutti i gruppi (anche quelli nuovi)
+  function fillGroupSelect(value, extra) {
+    const list = realGroups();
+    if (extra && !list.some((g) => g.id === extra.id)) list.push(extra);
+    const orphan = groupList().find((g) => g.orphan && g.id === value);
+    if (orphan) list.push(orphan);
+    F.group.innerHTML = list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    F.group.value = list.some((g) => g.id === value) ? value : "primo";
+  }
+  $("#lGroupNew").addEventListener("click", () => openGroupDialog({ pick: true }));
+
   $("#lunchNewBtn").addEventListener("click", () => openForm(null));
   $("#lunchEmptyNew").addEventListener("click", () => openForm(null));
   $$("[data-close-lunch]").forEach((el) => el.addEventListener("click", closeForm));
   document.addEventListener("keydown", (e) => {
     // se è aperta la finestra di conferma, la chiude admin.js
-    if (e.key === "Escape" && !drawer.hidden && $("#confirmDialog").hidden) closeForm();
+    if (e.key === "Escape" && !drawer.hidden && $("#confirmDialog").hidden && groupDialog.hidden) closeForm();
   });
 
   photoInput.addEventListener("change", async () => {
@@ -573,7 +757,7 @@ export function initPranzo(ctx) {
     e.preventDefault();
     formMsg.textContent = "";
     const name = F.name.value.trim();
-    const group = GROUP_KEYS.includes(F.group.value) ? F.group.value : "primo";
+    const group = groupList().some((g) => g.id === F.group.value) ? F.group.value : "primo";
     const price = parsePrice(F.price.value);
     const errors = [];
     F.name.classList.toggle("is-invalid", !name);

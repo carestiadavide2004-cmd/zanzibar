@@ -18,8 +18,8 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 # Progresso — Gruppi di piatti creati dal titolare (30/11/2026, sera)
 
 - [x] firestore.rules: collezione lunchGroups + gruppo del piatto valido se predefinito o esistente (94 prove ok con l'emulatore, NON pubblicate)
-- [ ] Pannello: "+ Nuovo gruppo", rinomina, sposta su/giù, elimina se vuoto (non Primi e Secondi)
-- [ ] Modulo del piatto: menu "Gruppo" con tutti i gruppi e "+" per crearne uno al volo
-- [ ] PRANZO-DATI.md: lunchGroups e come leggerli
-- [ ] Controlli 390 / 768 / 1440 con gli emulatori
+- [x] Pannello: "+ Nuovo gruppo", rinomina (matita), sposta su/giù, elimina se vuoto (non Primi e Secondi)
+- [x] Modulo del piatto: menu "Gruppo" con tutti i gruppi e "+" per crearne uno al volo
+- [x] PRANZO-DATI.md: lunchGroups e come leggerli
+- [x] Controlli 390 / 768 / 1440 con gli emulatori: 30 prove ok, nessun errore in console, nessuno scorrimento laterale
 - [ ] Push e verifica di menu.zanzibartorre.com

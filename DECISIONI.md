@@ -32,3 +32,11 @@
 - Un gruppo si elimina solo se non ha piatti (controllo del pannello: le regole non possono contare i piatti).
 - Nelle regole il gruppo nuovo si verifica con existsAfter: gruppo e piatto si possono creare nella stessa operazione.
 - ID dei gruppi limitato a lettere, cifre, "-" e "_" (max 40): niente "/" nei percorsi delle regole.
+- "+ Nuovo gruppo" sta in alto accanto a "+ Piatto". Il nome si cambia con la matita accanto al titolo del gruppo
+  (sempre visibile); frecce e cestino dei gruppi seguono la regola dei piatti (sul telefono solo in "Ordina o elimina").
+- Il pulsante "Ordina o elimina piatti" ora si chiama "Ordina o elimina" (vale anche per i gruppi).
+- Nel modulo del piatto il gruppo si sceglie da un menu (con tanti gruppi i tre pulsanti non bastavano più);
+  il "+" accanto apre la stessa finestra "Nuovo gruppo" e il gruppo creato resta già scelto.
+- La finestra del gruppo gestisce da sola il ritorno del focus (può aprirsi sopra il modulo del piatto),
+  senza toccare openLayer di admin.js. In admin.js cambia solo il ?v= di pranzo.js.
+- Nomi dei gruppi: spazi doppi tolti, niente doppioni (senza distinguere maiuscole e minuscole).

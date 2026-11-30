@@ -15,7 +15,7 @@ permettono a tutti di leggere queste collezioni e solo ai proprietari (Davide e 
 | Campo | Tipo | Significato |
 |---|---|---|
 | `name` | testo (1–80) | Nome del piatto, es. "Amatriciana" |
-| `group` | `"primo"` · `"secondo"` · `"contorno"` | Gruppo in cui mostrarlo |
+| `group` | `"primo"` · `"secondo"` · `"contorno"` oppure l'ID di un documento di `lunchGroups` | Gruppo in cui mostrarlo |
 | `price` | numero (0–1000) oppure `null` | Prezzo in euro. **`null` = sul sito nessun prezzo** |
 | `available` | sì/no | **Solo i piatti con `true` vanno mostrati sul sito** (rotazione di ~15 giorni) |
 | `hasPhoto` | sì/no | `true` se c'è una foto caricata dal pannello (in `lunchThumbs` e `lunchPhotos`) |
@@ -25,6 +25,25 @@ permettono a tutti di leggere queste collezioni e solo ai proprietari (Davide e 
 
 **Quale foto mostrare:** se `hasPhoto` è `true` vale la foto caricata dal pannello;
 altrimenti, se `siteImage` non è vuoto, la foto del sito; altrimenti nessuna foto (icona).
+
+### `lunchGroups` — i gruppi di piatti (Primi, Secondi, Contorni, Dolci…)
+
+Il titolare crea, rinomina, sposta ed elimina i gruppi dal pannello (scheda **Sito bar** → **+ Nuovo gruppo**).
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `name` | testo (1–40) | Nome del gruppo come va scritto sul sito, es. "Dolci" |
+| `order` | numero | Posizione nell'elenco (1, 2, 3…): ordinare dal più piccolo |
+| `createdAt`, `updatedAt` | data | Facoltative |
+
+- **ID dei documenti:** `primo`, `secondo` e `contorno` per i tre gruppi di sempre; un ID automatico per quelli nuovi.
+  Il campo `group` di ogni piatto contiene l'ID del suo gruppo.
+- **Collezione vuota** (nessun gruppo mai modificato): valgono **Primi, Secondi, Contorni**, in quest'ordine.
+  Alla prima modifica il pannello scrive i documenti di tutti i gruppi, quindi da quel momento l'elenco è completo
+  (un gruppo eliminato, anche Contorni, non c'è più).
+- **Primi e Secondi esistono sempre** (servono all'offerta "Primo + secondo + caffè"): se il loro documento manca,
+  valgono "Primi" e "Secondi". Non si possono eliminare.
+- Un gruppo si elimina solo quando è vuoto. Sul sito un gruppo **senza piatti disponibili non compare**.
 
 ### `lunchThumbs/{id del piatto}` — foto piccola per l'elenco
 `data`: foto JPEG come data URL (`data:image/jpeg;base64,…`), quadrata 240×240 px, sotto i 25 KB.
@@ -60,6 +79,8 @@ https://firestore.googleapis.com/v1/projects/zanzibar-torredepasseri/databases/(
 ```
 
 - Un documento: `GET …/documents/lunchSettings/main`
+  (meglio `POST …/documents:batchGet`: se il documento non esiste risponde "missing" invece di un errore 404 in console)
+- I gruppi: `GET …/documents/lunchGroups?pageSize=100`
 - Una collezione: `GET …/documents/lunchDishes?pageSize=300`
 - Solo i piatti disponibili: `POST …/documents:runQuery` con il filtro su `available`
   (nel codice qui sotto). L'ordinamento si fa nel browser, così non serve creare indici.
@@ -134,6 +155,24 @@ async function foto(collezione, id) {   // collezione: "lunchThumbs" oppure "lun
   return res.ok ? fields((await res.json()).fields).data || null : null;
 }
 ```
+
+// Gruppi nell'ordine giusto (con i predefiniti se la collezione è vuota)
+const PREDEFINITI = [
+  { id: "primo", name: "Primi", order: 1 },
+  { id: "secondo", name: "Secondi", order: 2 },
+  { id: "contorno", name: "Contorni", order: 3 }
+];
+async function gruppiPranzo() {
+  const res = await fetch(FS + "/lunchGroups?pageSize=100");
+  const docs = res.ok ? ((await res.json()).documents || []) : [];
+  let gruppi = docs.map((d) => ({ id: d.name.split("/").pop(), ...fields(d.fields) }))
+    .filter((g) => typeof g.name === "string" && g.name.trim());
+  if (!gruppi.length) return PREDEFINITI;
+  // Primi e Secondi ci sono sempre
+  PREDEFINITI.slice(0, 2).forEach((p) => { if (!gruppi.some((g) => g.id === p.id)) gruppi.push(p); });
+  return gruppi.sort((a, b) => (a.order - b.order) || a.name.localeCompare(b.name, "it"));
+}
+// Poi: per ogni gruppo, i piatti con p.group === gruppo.id (un gruppo senza piatti non si mostra)
 
 Esempio d'uso:
 

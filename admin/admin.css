@@ -541,6 +541,17 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 }
 .lgroup__title { font-family: var(--serif); font-weight: 500; font-size: 1.65rem; text-transform: uppercase; letter-spacing: .12em; }
 .lgroup__count { font-size: .86rem; color: var(--muted); white-space: nowrap; }
+/* gruppi: nome con matita (rinomina); frecce e cestino solo in "Ordina o elimina" sul telefono */
+.lgroup__head { flex-wrap: wrap; align-items: center; padding: 6px 8px 6px 16px; }
+.lgroup__name { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.lgroup__title { overflow-wrap: anywhere; line-height: 1.15; }
+.lgroup__side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; margin-left: auto; }
+.lgroup__actions { display: none; gap: 2px; }
+.lgroup__spazio { width: 44px; flex: none; }
+.is-sorting .lgroup__actions { display: flex; }
+/* modulo del piatto: menu dei gruppi + pulsante per crearne uno */
+.group-pick { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
+.icon-btn--add { width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
 
 /* telefono: una riga per piatto (foto, nome, prezzo, interruttore); frecce e cestino solo in "Ordina o elimina" */
 .lrow {
@@ -598,6 +609,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .switch--row { flex-direction: row; gap: 10px; padding: 0; }
   .switch--row .switch__label { font-size: .95rem; letter-spacing: 0; text-transform: none; color: var(--ink); }
   .lrow__actions, .is-sorting .lrow__actions { display: flex; padding: 0; margin: 0; }
+  .lgroup__head { flex-wrap: nowrap; }
+  .lgroup__actions, .is-sorting .lgroup__actions { display: flex; }
   .lunch-sort { display: none; }
   .box__head { padding: 14px 20px; }
   .box__body { padding: 4px 20px 20px; }
