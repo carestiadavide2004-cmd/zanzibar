@@ -495,6 +495,61 @@ a { color: var(--ink); }
 .sheet-price small { font-size: .82rem; color: var(--muted); letter-spacing: .04em; }
 .sheet-price i { font-style: normal; color: var(--soft); }
 
+/* foto ingrandibile: piccola icona in basso a destra */
+.sheet-media.is-zoomable { cursor: zoom-in; }
+.sheet-zoom-hint {
+  position: absolute; right: 14px; bottom: 14px; z-index: 2;
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(250, 246, 242, .88); color: var(--ink);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .16);
+  opacity: 0; transform: scale(.9);
+  transition: opacity .5s var(--ease), transform .5s var(--ease);
+  pointer-events: none;
+}
+.sheet-zoom-hint svg { width: 16px; height: 16px; }
+.sheet-media.is-zoomable .sheet-zoom-hint { opacity: 1; transform: none; }
+.sheet-media.is-zoomable:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
+/* ---------- Foto a tutto schermo ---------- */
+.zoom {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.zoom-bg {
+  position: absolute; inset: 0; background: #0d1410;
+  opacity: 0; transition: opacity .3s var(--ease);
+}
+.zoom.is-open .zoom-bg { opacity: 1; }
+.zoom-img {
+  position: relative;
+  max-width: 100%; max-height: 100%;
+  max-height: 100dvh;
+  object-fit: contain;
+  opacity: 0; transform: scale(.96);
+  transition: opacity .3s var(--ease);
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.zoom.is-open .zoom-img { opacity: 1; }
+.zoom-img.is-settling { transition: opacity .3s var(--ease), transform .35s var(--ease); }
+.zoom-close {
+  position: absolute; z-index: 2;
+  top: calc(12px + env(safe-area-inset-top)); right: 12px;
+  width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(250, 246, 242, .14); color: #faf6f2;
+  border: 1px solid rgba(250, 246, 242, .28);
+  opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease);
+}
+.zoom.is-open .zoom-close { opacity: 1; }
+.zoom-close svg { width: 22px; height: 22px; }
+.zoom-close:active { transform: scale(.92); }
+.zoom-close:focus-visible { outline: 2px solid #faf6f2; outline-offset: 3px; }
+@media (hover: hover) { .zoom-close:hover { background: rgba(250, 246, 242, .24); } }
+
 /* computer: finestra centrata */
 @media (min-width: 760px) {
   .sheet-card {

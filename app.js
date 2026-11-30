@@ -317,13 +317,14 @@
     drawer.classList.remove("is-open");
     drawer.setAttribute("aria-hidden", "true");
     burger.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("lock");
+    if (!sheetOpen) document.body.classList.remove("lock");   // la scheda prodotto aperta tiene ferma la pagina
     setTimeout(function () { if (!drawer.classList.contains("is-open")) scrim.hidden = true; }, 260);
   }
 
   // cronologia: il tasto "indietro" del telefono chiude il pannello invece di uscire dal sito
   function render(state) {
     if (state && state.z) openDrawer(state.z); else closeDrawer();
+    if (!(state && state.zoom)) closeZoom();
     if (!(state && state.sheet)) closeSheet();
   }
   function closeAll() {
@@ -340,7 +341,8 @@
   window.addEventListener("popstate", function (e) { render(e.state); });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    if (sheetOpen) closeSheetFromUser();
+    if (zoomOpen) closeZoomFromUser();
+    else if (sheetOpen) closeSheetFromUser();
     else if (drawer.classList.contains("is-open")) closeAll();
   });
 
@@ -439,6 +441,7 @@
     // Foto: parte nascosta sopra il segnaposto e compare in dissolvenza solo se si carica davvero
     sheetImg.classList.remove("is-loaded");
     sheetImg.parentNode.classList.remove("has-photo");
+    setZoomable(false);
     sheetImg.removeAttribute("src");
     sheetImg.alt = v.name;
     getPhoto(v).then(function (src) {
@@ -447,6 +450,7 @@
         if (token !== sheetToken) return;
         sheetImg.classList.add("is-loaded");
         sheetImg.parentNode.classList.add("has-photo");   // il segnaposto sfuma via: non traspare sotto la foto
+        setZoomable(true);
       };
       sheetImg.onerror = function () { sheetImg.removeAttribute("src"); };
       sheetImg.src = src;
@@ -514,6 +518,181 @@
     else card.style.transform = "";
     startY = null;
   });
+
+  /* ---------- FOTO A TUTTO SCHERMO ---------- */
+  // Toccando la foto della scheda: sfondo scuro, zoom con due dita, chiusura con X, Esc,
+  // tocco sullo sfondo o swipe verso il basso. Si muovono solo transform e opacity.
+  var media = sheetImg.parentNode;
+  var zoom = $("#zoom"), zoomImg = $("#zoomImg"), zoomBg = $("#zoomBg"), zoomClose = $("#zoomClose");
+  var zoomOpen = false;
+  var Z = { s: 1, x: 0, y: 0 };     // scala e spostamento della foto
+  var MAX_SCALE = 4;
+
+  function setZoomable(on) {
+    media.classList.toggle("is-zoomable", on);
+    if (on) {
+      media.setAttribute("role", "button");
+      media.setAttribute("tabindex", "0");
+      media.setAttribute("aria-label", "Ingrandisci la foto");
+    } else {
+      media.removeAttribute("role");
+      media.removeAttribute("tabindex");
+      media.removeAttribute("aria-label");
+    }
+  }
+
+  function applyZoom(animate) {
+    zoomImg.classList.toggle("is-settling", !!animate);
+    zoomImg.style.transform = "translate3d(" + Z.x + "px," + Z.y + "px,0) scale(" + Z.s + ")";
+  }
+  // la foto ingrandita non si sposta oltre i suoi bordi
+  function clampZoom() {
+    var mx = Math.max(0, (zoomImg.offsetWidth * Z.s - window.innerWidth) / 2);
+    var my = Math.max(0, (zoomImg.offsetHeight * Z.s - window.innerHeight) / 2);
+    Z.x = Math.min(mx, Math.max(-mx, Z.x));
+    Z.y = Math.min(my, Math.max(-my, Z.y));
+  }
+
+  function openZoom() {
+    if (!sheetOpen || zoomOpen || !sheetImg.classList.contains("is-loaded")) return;
+    zoomImg.src = sheetImg.src;
+    zoomImg.alt = sheetImg.alt;
+    Z = { s: 1, x: 0, y: 0 };
+    applyZoom(false);
+    zoomBg.style.opacity = "";
+    zoom.hidden = false;
+    zoomOpen = true;
+    history.pushState({ sheet: 1, zoom: 1 }, "");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { zoom.classList.add("is-open"); }); });
+    setTimeout(function () { zoomClose.focus({ preventScroll: true }); }, 50);
+  }
+  function closeZoom() {
+    if (!zoomOpen) return;
+    zoomOpen = false;
+    pointers = {};
+    zoom.classList.remove("is-open");
+    setTimeout(function () {
+      if (zoomOpen) return;
+      zoom.hidden = true;
+      zoomImg.removeAttribute("src");
+      zoomImg.style.transform = "";
+      zoomBg.style.opacity = "";
+    }, 320);
+    if (sheetOpen && media.classList.contains("is-zoomable")) media.focus({ preventScroll: true });
+  }
+  function closeZoomFromUser() {
+    if (history.state && history.state.zoom) history.back(); else closeZoom();
+  }
+
+  media.addEventListener("click", function () { if (media.classList.contains("is-zoomable")) openZoom(); });
+  media.addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && media.classList.contains("is-zoomable")) { e.preventDefault(); openZoom(); }
+  });
+  zoomClose.addEventListener("click", closeZoomFromUser);
+  zoom.addEventListener("gesturestart", function (e) { e.preventDefault(); });   // Safari: niente zoom della pagina
+
+  // Gesti con Pointer Events (dita e mouse): un dito sposta o chiude con lo swipe, due dita ingrandiscono
+  var pointers = {}, G = null, lastTap = 0;
+  var count = function () { return Object.keys(pointers).length; };
+  var list = function () { return Object.keys(pointers).map(function (k) { return pointers[k]; }); };
+
+  function startGesture() {
+    var p = list();
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    if (p.length >= 2) {
+      var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+      G = { type: "pinch", d0: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, s0: Z.s,
+            qx: (mx - cx - Z.x) / Z.s, qy: (my - cy - Z.y) / Z.s };
+    } else if (p.length === 1) {
+      G = { type: Z.s > 1.01 ? "pan" : "swipe", x0: p[0].x, y0: p[0].y, tx: Z.x, ty: Z.y, t0: Date.now(), moved: 0,
+            onImage: G && G.type === "pinch" ? false : p[0].onImage, tap: !(G && G.type === "pinch") };
+    } else G = null;
+  }
+
+  zoom.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".zoom-close") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY, onImage: e.target === zoomImg };
+    try { zoom.setPointerCapture(e.pointerId); } catch (err) { /* già catturato */ }
+    startGesture();
+  });
+
+  zoom.addEventListener("pointermove", function (e) {
+    var p = pointers[e.pointerId];
+    if (!p || !G) return;
+    p.x = e.clientX; p.y = e.clientY;
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    if (G.type === "pinch" && count() >= 2) {
+      var a = list(), mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
+      var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      Z.s = Math.min(MAX_SCALE, Math.max(0.8, G.s0 * d / G.d0));
+      // il punto tra le due dita resta sotto le dita
+      Z.x = mx - cx - Z.s * G.qx;
+      Z.y = my - cy - Z.s * G.qy;
+      applyZoom(false);
+      return;
+    }
+    var dx = p.x - G.x0, dy = p.y - G.y0;
+    G.moved = Math.max(G.moved, Math.abs(dx) + Math.abs(dy));
+    if (G.type === "pan") {
+      Z.x = G.tx + dx; Z.y = G.ty + dy;
+      clampZoom();
+      applyZoom(false);
+    } else if (G.type === "swipe" && dy > 0) {
+      Z.y = dy;
+      applyZoom(false);
+      zoomBg.style.opacity = String(Math.max(0.25, 1 - dy / 420));
+    }
+  });
+
+  function endPointer(e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId];
+    if (count() > 0) { startGesture(); return; }   // resta un dito: continua da lì senza salti
+    var g = G; G = null;
+    if (!g) return;
+    if (g.type === "pinch") {
+      if (Z.s < 1.02) Z = { s: 1, x: 0, y: 0 }; else clampZoom();
+      applyZoom(true);
+      return;
+    }
+    var dy = Z.y - g.ty, dt = Math.max(1, Date.now() - g.t0);
+    if (g.type === "swipe" && dy > 0) {
+      if (dy > 120 || (dy > 40 && dy / dt > 0.5)) { closeZoomFromUser(); return; }
+      Z.y = 0;
+      zoomBg.style.opacity = "";
+      applyZoom(true);
+    }
+    // tocco breve senza movimento
+    if (g.tap && g.moved < 10 && dt < 350 && e.type === "pointerup") {
+      if (!g.onImage) { closeZoomFromUser(); return; }          // tocco sullo sfondo
+      var now = Date.now();
+      if (now - lastTap < 320) {                               // doppio tocco: ingrandisce o torna normale
+        lastTap = 0;
+        if (Z.s > 1.01) Z = { s: 1, x: 0, y: 0 };
+        else {
+          var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          Z = { s: 2.5, x: -(e.clientX - cx) * 1.5, y: -(e.clientY - cy) * 1.5 };
+          clampZoom();
+        }
+        applyZoom(true);
+      } else lastTap = now;
+    }
+  }
+  zoom.addEventListener("pointerup", endPointer);
+  zoom.addEventListener("pointercancel", endPointer);
+
+  // computer: zoom con il pizzico del trackpad (ctrl + rotellina)
+  zoom.addEventListener("wheel", function (e) {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    var qx = (e.clientX - cx - Z.x) / Z.s, qy = (e.clientY - cy - Z.y) / Z.s;
+    Z.s = Math.min(MAX_SCALE, Math.max(1, Z.s * Math.exp(-e.deltaY / 100)));
+    Z.x = e.clientX - cx - Z.s * qx;
+    Z.y = e.clientY - cy - Z.s * qy;
+    clampZoom();
+    applyZoom(false);
+  }, { passive: false });
 
   // se la pagina viene ricaricata con il pannello o la scheda aperti, riparti pulito
   if (history.state && (history.state.z || history.state.sheet)) history.replaceState(null, "");
