@@ -105,14 +105,32 @@ service cloud.firestore {
       return v == null || (isNumber(v) && v >= 0 && v <= 1000);
     }
 
-    // Piatto: nome, gruppo (primo / secondo / contorno), prezzo o null, disponibile in questa
+    // Gruppo del piatto: uno dei tre predefiniti oppure un gruppo creato dal pannello (documento in lunchGroups,
+    // anche se creato nella stessa operazione)
+    function isLunchGroup(g) {
+      return g in ["primo", "secondo", "contorno"]
+        || (g is string && g.matches('[A-Za-z0-9_-]{1,40}')
+            && existsAfter(/databases/$(database)/documents/lunchGroups/$(g)));
+    }
+
+    // Gruppo di piatti (es. "Dolci"): nome fino a 40 caratteri e posizione nell'elenco
+    function isValidLunchGroupDoc() {
+      let g = request.resource.data;
+      return g.keys().hasAll(["name", "order"])
+        && g.keys().hasOnly(["name", "order", "createdAt", "updatedAt"])
+        && g.name is string && g.name.size() <= 40 && g.name.trim().size() > 0
+        && isNumber(g.order) && g.order >= 0 && g.order <= 100000
+        && isOptTime(g, "createdAt") && isOptTime(g, "updatedAt");
+    }
+
+    // Piatto: nome, gruppo (primo / secondo / contorno o un gruppo di lunchGroups), prezzo o null, disponibile in questa
     // rotazione, foto caricata dal pannello, nome della foto già presente nel sito del bar, ordine.
     function isValidLunchDish() {
       let d = request.resource.data;
       return d.keys().hasAll(["name", "group", "price", "available", "hasPhoto", "siteImage", "order"])
         && d.keys().hasOnly(["name", "group", "price", "available", "hasPhoto", "siteImage", "order", "createdAt", "updatedAt"])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && d.group in ["primo", "secondo", "contorno"]
+        && isLunchGroup(d.group)
         && isOptPrice(d.price)
         && d.available is bool
         && d.hasPhoto is bool
@@ -150,6 +168,14 @@ service cloud.firestore {
         && s.get("ordersDays", []) is list
         && s.get("ordersDays", []).size() <= 7
         && s.get("ordersDays", []).hasOnly([0, 1, 2, 3, 4, 5, 6]);
+    }
+
+    // Gruppi: "primo", "secondo" e "contorno" sono quelli di sempre; gli altri hanno un ID automatico.
+    // Primi e Secondi servono all'offerta "Primo + secondo + caffè": non si eliminano.
+    match /lunchGroups/{groupId} {
+      allow read: if true;
+      allow create, update: if isOwner() && groupId.matches('[A-Za-z0-9_-]{1,40}') && isValidLunchGroupDoc();
+      allow delete: if isOwner() && !(groupId in ["primo", "secondo"]);
     }
 
     match /lunchDishes/{dishId} {

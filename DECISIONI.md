@@ -21,3 +21,14 @@
   Con il filtro "Solo disponibili" le frecce spariscono (l'ordine si cambia sulla lista completa).
 - Nel pannello le foto del sito del bar si vedono caricandole da zanzibartorre.com (solo nel pannello,
   mai nel menù pubblico).
+
+# Decisioni — Gruppi di piatti (lunchGroups)
+
+- ID dei gruppi: "primo", "secondo", "contorno" per i tre di sempre (i 37 piatti importati non cambiano); ID automatico per quelli nuovi.
+- Finché lunchGroups è vuoto valgono Primi, Secondi, Contorni (in quest'ordine). Alla prima modifica dei gruppi
+  (nuovo, rinomina, sposta, elimina) il pannello scrive i documenti di tutti i gruppi dell'elenco nella stessa operazione:
+  così l'elenco nel database è completo e un gruppo eliminato (anche Contorni) non "ritorna".
+- Primi e Secondi esistono sempre, anche se manca il loro documento: servono all'offerta. Le regole ne vietano l'eliminazione.
+- Un gruppo si elimina solo se non ha piatti (controllo del pannello: le regole non possono contare i piatti).
+- Nelle regole il gruppo nuovo si verifica con existsAfter: gruppo e piatto si possono creare nella stessa operazione.
+- ID dei gruppi limitato a lettere, cifre, "-" e "_" (max 40): niente "/" nei percorsi delle regole.

@@ -14,3 +14,12 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - Pubblicare le nuove regole: console Firebase → Firestore Database → Regole → incollare `firestore.rules` → Pubblica.
 - Poi, dal pannello: scheda "Sito bar" → "Importa i piatti della pausa pranzo".
 - Il sito del bar (cartella "zanzibar bar") non legge ancora questi dati: lavoro successivo (vedi PRANZO-DATI.md).
+
+# Progresso — Gruppi di piatti creati dal titolare (30/11/2026, sera)
+
+- [x] firestore.rules: collezione lunchGroups + gruppo del piatto valido se predefinito o esistente (94 prove ok con l'emulatore, NON pubblicate)
+- [ ] Pannello: "+ Nuovo gruppo", rinomina, sposta su/giù, elimina se vuoto (non Primi e Secondi)
+- [ ] Modulo del piatto: menu "Gruppo" con tutti i gruppi e "+" per crearne uno al volo
+- [ ] PRANZO-DATI.md: lunchGroups e come leggerli
+- [ ] Controlli 390 / 768 / 1440 con gli emulatori
+- [ ] Push e verifica di menu.zanzibartorre.com
