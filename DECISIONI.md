@@ -40,3 +40,10 @@
 - La finestra del gruppo gestisce da sola il ritorno del focus (può aprirsi sopra il modulo del piatto),
   senza toccare openLayer di admin.js. In admin.js cambia solo il ?v= di pranzo.js.
 - Nomi dei gruppi: spazi doppi tolti, niente doppioni (senza distinguere maiuscole e minuscole).
+
+# Decisioni — Prenotazioni online (1/12/2026)
+
+- ordersActive mancante = prenotazioni attive (il pannello mostra l'interruttore acceso). Si sospendono solo con false.
+- Nessun giorno scelto = nessun giorno prenotabile: lo stato lo dice ("Nessun giorno scelto") e il salvataggio avvisa.
+- "Dalle" senza "Alle" (o il contrario) resta un errore: o tutti e due o nessuno.
+- Le regole non cambiano: accettavano già "" per gli orari e un sì/no per ordersActive.

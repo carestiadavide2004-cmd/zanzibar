@@ -11,7 +11,7 @@
     if (/\/admin$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d4a3a'/%3E%3Ctext x='16' y='22' font-size='17' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23faf6f2'%3EZ%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="admin.css?v=20261130b">
+  <link rel="stylesheet" href="admin.css?v=20261201">
 </head>
 <body>
 
@@ -138,19 +138,19 @@
         </form>
       </details>
 
-      <!-- Ordini online -->
+      <!-- Prenotazioni online -->
       <details class="box" id="ordersBox">
         <summary class="box__head">
-          <span class="box__title">Ordini online del pranzo</span>
+          <span class="box__title">Prenotazioni online del pranzo</span>
           <span class="box__state" id="ordersState"></span>
         </summary>
         <form class="box__body" id="ordersForm" novalidate>
-          <p class="muted box__intro">Se gli ordini sono spenti o gli orari sono vuoti, sul sito del bar non compare il pulsante per ordinare.</p>
+          <p class="muted box__intro">Con le prenotazioni attive, sul sito del bar i clienti toccano i piatti disponibili e ti mandano la prenotazione su WhatsApp. Spegnendo l'interruttore le sospendi.</p>
           <div class="field field--switch">
             <label class="switch">
-              <input type="checkbox" name="ordersActive">
+              <input type="checkbox" name="ordersActive" checked>
               <span class="switch__track" aria-hidden="true"></span>
-              <span class="switch__label">Ordini attivi</span>
+              <span class="switch__label">Prenotazioni online attive</span>
             </label>
           </div>
           <div class="hours-row">
@@ -163,12 +163,13 @@
               <select id="ordersTo" name="ordersTo"></select>
             </div>
           </div>
+          <p class="muted field-hint" id="ordersHint">Se li lasci vuoti, si può prenotare per tutto l'orario di apertura del bar.</p>
           <fieldset class="field">
             <legend>Giorni</legend>
             <div class="days" id="ordersDays"></div>
           </fieldset>
           <p class="form-msg" id="ordersMsg" role="alert"></p>
-          <button type="submit" class="btn btn--dark btn--block" id="ordersSave">Salva gli ordini</button>
+          <button type="submit" class="btn btn--dark btn--block" id="ordersSave">Salva le prenotazioni</button>
         </form>
       </details>
 
@@ -485,6 +486,6 @@
 
   <script src="../firebase-config.js?v=20261124b"></script>
   <script src="../data.js?v=20261124b"></script>
-  <script type="module" src="admin.js?v=20261130b"></script>
+  <script type="module" src="admin.js?v=20261201"></script>
 </body>
 </html>

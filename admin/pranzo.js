@@ -861,7 +861,7 @@ export function initPranzo(ctx) {
     }
   });
 
-  /* ---------- Ordini online ---------- */
+  /* ---------- Prenotazioni online (attive se ordersActive non è false) ---------- */
   const ordersForm = $("#ordersForm");
   const R = ordersForm.elements;
   let ordersDirty = false;
@@ -874,15 +874,17 @@ export function initPranzo(ctx) {
   ordersForm.addEventListener("change", () => { ordersDirty = true; });
 
   const savedDays = () => (Array.isArray(settings.ordersDays) ? settings.ordersDays : ALL_DAYS);
+  const ordersOn = () => settings.ordersActive !== false; // campo mancante = attive
   function ordersStateText() {
-    if (settings.ordersActive !== true) return "Spenti";
-    if (!settings.ordersFrom || !settings.ordersTo) return "Attivi ma senza orari: il pulsante non compare";
-    return `Attivi · ${settings.ordersFrom}–${settings.ordersTo} · ${daysText(savedDays())}`;
+    if (!ordersOn()) return "Sospese";
+    if (!savedDays().length) return "Nessun giorno scelto";
+    const hours = settings.ordersFrom && settings.ordersTo ? `${settings.ordersFrom}–${settings.ordersTo}` : "orario del bar";
+    return `Attive · ${hours} · ${daysText(savedDays())}`;
   }
   function fillOrders() {
     $("#ordersState").textContent = ordersStateText();
     if (ordersDirty) return;
-    R.ordersActive.checked = settings.ordersActive === true;
+    R.ordersActive.checked = ordersOn();
     R.ordersFrom.value = TIMES.includes(settings.ordersFrom) ? settings.ordersFrom : "";
     R.ordersTo.value = TIMES.includes(settings.ordersTo) ? settings.ordersTo : "";
     const days = new Set(savedDays());
@@ -916,15 +918,13 @@ export function initPranzo(ctx) {
       }, { merge: true }));
       ordersDirty = false;
       fillOrders();
-      showToast("Ordini online salvati");
-      if (active && (!from || !days.length)) {
+      showToast(active ? "Prenotazioni online salvate" : "Prenotazioni online sospese");
+      if (active && !days.length) {
         msg.classList.add("is-ok");
-        msg.textContent = !from
-          ? "Salvato. Senza orari il pulsante per ordinare non compare sul sito."
-          : "Salvato. Nessun giorno scelto: il pulsante per ordinare non compare.";
+        msg.textContent = "Salvato. Nessun giorno scelto: sul sito non si può prenotare in nessun giorno.";
       }
     } catch (err) {
-      msg.textContent = reportError("Salvataggio ordini", err);
+      msg.textContent = reportError("Salvataggio prenotazioni", err);
     } finally {
       btn.disabled = false;
     }

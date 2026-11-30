@@ -623,3 +623,6 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Prenotazioni online: frase sotto "Dalle" e "Alle" */
+.field-hint { margin: -.35rem 0 1.1rem; font-size: .92rem; line-height: 1.45; }

@@ -62,13 +62,18 @@ Tutti i campi possono mancare (il documento nasce al primo salvataggio): usare i
 | `rotationChangedAt` | data | — | Ultimo cambio della disponibilità dei piatti |
 | `offerActive` | sì/no | `false` | Offerta "Primo + secondo + caffè" attiva |
 | `offerPrice` | numero o `null` | `null` | Prezzo dell'offerta. **Mostrare l'offerta solo se `offerActive` è `true` e il prezzo c'è** |
-| `ordersActive` | sì/no | `false` | Ordini online del pranzo attivi |
-| `ordersFrom`, `ordersTo` | `"HH:MM"` (passi di 15 min) o `""` | `""` | Orario degli ordini, es. `"11:30"` – `"14:00"` (ora italiana) |
-| `ordersDays` | lista di numeri 0–6 | `[0,1,2,3,4,5,6]` | Giorni degli ordini: 0 = domenica, 1 = lunedì … 6 = sabato |
+| `ordersActive` | sì/no | **`true`** | Prenotazioni online del pranzo attive. **Attive se non è `false`** (anche quando il campo manca) |
+| `ordersFrom`, `ordersTo` | `"HH:MM"` (passi di 15 min) o `""` | `""` | Orario delle prenotazioni, es. `"11:30"` – `"14:00"` (ora italiana). **Vuoti = tutto l'orario di apertura del bar** |
+| `ordersDays` | lista di numeri 0–6 | `[0,1,2,3,4,5,6]` | Giorni delle prenotazioni: 0 = domenica, 1 = lunedì … 6 = sabato. Lista vuota = nessun giorno |
 | `updatedAt` | data | — | Ultima modifica |
 
-**Pulsante per ordinare:** mostrarlo solo se `ordersActive` è `true`, `ordersFrom` e `ordersTo` non sono vuoti
-e `ordersDays` non è vuoto (eventualmente anche solo nel giorno e nella fascia oraria giusti).
+**Prenotazioni online (dal 1/12/2026):** con almeno un piatto disponibile, i piatti si possono prenotare
+se `ordersActive` **non è `false`** e oggi è in `ordersDays`. In tutti gli altri casi: niente prenotazioni,
+solo il contatto WhatsApp.
+
+**Orari che si possono scegliere:** se `ordersFrom` e `ordersTo` ci sono, quelli (compresi gli estremi);
+altrimenti l'orario di apertura del bar di oggi (sul sito del bar: `config.js → orari`), mai oltre le 23:45.
+Ogni 15 minuti, dal primo quarto d'ora almeno 30 minuti dopo adesso (ora italiana).
 
 ## Lettura pubblica con l'API REST (senza login, senza librerie)
 
@@ -142,7 +147,7 @@ async function impostazioniPranzo() {
   return {
     offerActive: s.offerActive === true,
     offerPrice: typeof s.offerPrice === "number" ? s.offerPrice : null,
-    ordersActive: s.ordersActive === true,
+    ordersActive: s.ordersActive !== false,   // campo mancante = attive
     ordersFrom: s.ordersFrom || "",
     ordersTo: s.ordersTo || "",
     ordersDays: Array.isArray(s.ordersDays) ? s.ordersDays : [0, 1, 2, 3, 4, 5, 6]
@@ -180,7 +185,8 @@ Esempio d'uso:
 const { primi, secondi, contorni } = await piattiDisponibili();
 const imp = await impostazioniPranzo();
 const mostraOfferta = imp.offerActive && imp.offerPrice !== null;                        // "Primo + secondo + caffè"
-const mostraOrdina = imp.ordersActive && imp.ordersFrom && imp.ordersTo && imp.ordersDays.length > 0;
+const oggi = new Date().getDay();   // sul sito del bar si usa il giorno in ora italiana (Europe/Rome)
+const prenotabile = imp.ordersActive && imp.ordersDays.includes(oggi);   // orari: ordersFrom/To oppure apertura del bar
 const prezzo = (p) => (p.price === null ? "" : "€ " + p.price.toFixed(2).replace(".", ","));
 const src = async (p) => p.hasPhoto ? await foto("lunchThumbs", p.id)
   : p.siteImage ? "assets/img/" + p.siteImage + "-640.webp" : null;

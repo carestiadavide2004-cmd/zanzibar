@@ -27,3 +27,12 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 ## Da fare a mano (gruppi)
 - Pubblicare le nuove regole (lunchGroups): console Firebase → Firestore Database → Regole → incollare `firestore.rules` → Pubblica.
   Finché non sono pubblicate, "+ Nuovo gruppo" dà "Permesso negato".
+
+# Progresso — Prenotazioni online sempre attive (1/12/2026)
+
+- [x] Riquadro "Prenotazioni online del pranzo": interruttore "Prenotazioni online attive", acceso se ordersActive manca
+- [x] "Dalle" e "Alle" facoltativi, con la frase sull'orario di apertura del bar; giorni come prima
+- [x] Stato nel titolo del riquadro: "Attive · orario del bar · tutti i giorni", "Attive · 11:30–14:00 · …", "Sospese"
+- [x] PRANZO-DATI.md: attive se ordersActive non è false; orari del pannello o apertura del bar
+- [x] firestore.rules NON cambiate (permettono già orari vuoti e il sì/no)
+- [x] Prove con gli emulatori a 390/768/1440: tutto ok, nessun errore, nessuno scorrimento laterale
