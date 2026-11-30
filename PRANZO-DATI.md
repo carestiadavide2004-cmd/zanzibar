@@ -154,7 +154,6 @@ async function foto(collezione, id) {   // collezione: "lunchThumbs" oppure "lun
   const res = await fetch(FS + "/" + collezione + "/" + encodeURIComponent(id));
   return res.ok ? fields((await res.json()).fields).data || null : null;
 }
-```
 
 // Gruppi nell'ordine giusto (con i predefiniti se la collezione è vuota)
 const PREDEFINITI = [
@@ -173,6 +172,7 @@ async function gruppiPranzo() {
   return gruppi.sort((a, b) => (a.order - b.order) || a.name.localeCompare(b.name, "it"));
 }
 // Poi: per ogni gruppo, i piatti con p.group === gruppo.id (un gruppo senza piatti non si mostra)
+```
 
 Esempio d'uso:
 

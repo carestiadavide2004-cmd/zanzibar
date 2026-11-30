@@ -22,4 +22,8 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - [x] Modulo del piatto: menu "Gruppo" con tutti i gruppi e "+" per crearne uno al volo
 - [x] PRANZO-DATI.md: lunchGroups e come leggerli
 - [x] Controlli 390 / 768 / 1440 con gli emulatori: 30 prove ok, nessun errore in console, nessuno scorrimento laterale
-- [ ] Push e verifica di menu.zanzibartorre.com
+- [x] Push e verifica di menu.zanzibartorre.com (30/11/2026, sera)
+
+## Da fare a mano (gruppi)
+- Pubblicare le nuove regole (lunchGroups): console Firebase → Firestore Database → Regole → incollare `firestore.rules` → Pubblica.
+  Finché non sono pubblicate, "+ Nuovo gruppo" dà "Permesso negato".
