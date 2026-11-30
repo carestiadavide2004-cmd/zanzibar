@@ -7,5 +7,10 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - [x] 3. firestore.rules: collezioni del pranzo + prove con l'emulatore: 65 prove ok (NON pubblicate)
 - [x] 4. PRANZO-DATI.md (esempio REST provato sull'emulatore senza login)
 - [x] 5. Menù pubblico: foto a tutto schermo con zoom (provata a 390/768/1440, anche movimento ridotto)
-- [ ] 6. Controlli 390 / 768 / 1440 (menù e pannello con emulatori), console pulita
-- [ ] 7. Push e verifica di menu.zanzibartorre.com
+- [x] 6. Controlli 390 / 768 / 1440 (menù e pannello con emulatori): nessun errore in console, nessuno scorrimento laterale, nessun cookie
+- [x] 7. Push e verifica di menu.zanzibartorre.com (30/11/2026)
+
+## Da fare a mano
+- Pubblicare le nuove regole: console Firebase → Firestore Database → Regole → incollare `firestore.rules` → Pubblica.
+- Poi, dal pannello: scheda "Sito bar" → "Importa i piatti della pausa pranzo".
+- Il sito del bar (cartella "zanzibar bar") non legge ancora questi dati: lavoro successivo (vedi PRANZO-DATI.md).
