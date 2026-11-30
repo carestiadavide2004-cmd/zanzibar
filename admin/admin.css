@@ -444,6 +444,137 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .toast.is-error { border-left-color: #e0806f; }
 
+/* ---------- Schede "Sito bar" / "Menù" ---------- */
+.tabs { background: var(--surface); border-bottom: 1px solid var(--line); }
+.tabs__inner {
+  width: min(880px, 100% - 32px); margin-inline: auto;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 12px 0;
+}
+.tabs__btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 68px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
+  font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 1.6rem; line-height: 1.05;
+  text-align: center;
+  transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.tabs__kicker {
+  font-family: var(--sans); font-style: normal; font-weight: 400;
+  font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+.tabs__btn[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tabs__btn[aria-selected="true"] .tabs__kicker { color: rgba(250, 246, 242, .72); }
+.tabs__btn:active { transform: scale(.98); }
+
+/* ---------- Pausa pranzo ---------- */
+.dash__actions--one { grid-template-columns: 1fr; }
+.lunch-loading { padding: 24px 0; }
+
+/* Ultimo cambio della rotazione */
+.rotation {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 16px; margin-bottom: 14px;
+}
+.rotation p { margin: 0; }
+.rotation__date strong { font-weight: 500; }
+.rotation__count { font-size: .92rem; color: var(--muted); margin-top: 2px !important; }
+.rotation__warn {
+  margin-top: 12px !important; padding: 10px 12px; border-radius: 10px;
+  background: var(--warn-bg); color: var(--warn-ink); font-weight: 500;
+}
+.rotation.is-late { border-color: rgba(122, 86, 18, .35); }
+
+/* Riquadri apribili (offerta, ordini) */
+.box {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  margin-bottom: 12px; overflow: hidden;
+}
+.box__head {
+  list-style: none; cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px;
+  min-height: 60px; padding: 12px 16px;
+}
+.box__head::-webkit-details-marker { display: none; }
+.box__head::after {
+  content: ""; grid-column: 2; grid-row: 1 / span 2;
+  width: 9px; height: 9px; margin-right: 4px;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg); transition: transform .3s var(--ease);
+}
+.box[open] .box__head::after { transform: rotate(-135deg); }
+.box__title { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; line-height: 1.15; }
+.box__state { grid-column: 1; font-size: .9rem; color: var(--muted); }
+.box__body { padding: 4px 16px 18px; border-top: 1px solid var(--line); }
+.box__intro { font-size: .95rem; margin: 12px 0 6px; }
+.box .field--switch { border-top: 0; padding-top: .4rem; }
+.box .form-msg:empty { min-height: 0; margin: 0; }
+.box .form-msg:not(:empty) { margin-top: -.4rem; }
+
+.euro--short { max-width: 220px; }
+.field .euro--short input { padding-left: 2.1rem !important; font-variant-numeric: tabular-nums; }
+.hours-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field select { font-variant-numeric: tabular-nums; }
+
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day { position: relative; display: block; margin: 0; cursor: pointer; }
+.day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.day span {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  font-size: .82rem; letter-spacing: .04em;
+  transition: background-color .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease);
+}
+.day input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.day input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Filtro Tutti / Solo disponibili */
+.lunch-bar { margin: 22px 0 16px; }
+.segmented--small span { min-height: 48px; font-family: var(--sans); font-style: normal; font-size: .95rem; }
+.segmented--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.segmented--three span { font-size: 1.15rem; padding: 0 6px; }
+
+/* Gruppi e piatti */
+.lgroup__head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+}
+.lgroup__title { font-family: var(--serif); font-weight: 500; font-size: 1.65rem; text-transform: uppercase; letter-spacing: .12em; }
+.lgroup__count { font-size: .86rem; color: var(--muted); white-space: nowrap; }
+
+/* telefono: una riga per piatto (foto, nome, prezzo, interruttore); frecce e cestino solo in "Ordina o elimina" */
+.lrow {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  border-top: 1px dotted var(--soft);
+}
+.lrow:first-child { border-top: 0; }
+.lrow__main {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px;
+  width: 100%; padding: 10px 8px 10px 16px;
+}
+.lunch-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.lunch-bar .segmented { width: 100%; }
+.lunch-sort { font-size: .9rem; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.lunch-sort[aria-pressed="true"] { font-weight: 500; }
+.lrow__main:active { background: var(--bg); }
+.lrow__thumb {
+  width: 56px; height: 56px; border-radius: 10px; overflow: hidden;
+  background: var(--surface-2); display: grid; place-items: center;
+}
+.lrow__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.lrow__initial { font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: var(--soft); }
+.lrow__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lrow__name { font-family: var(--serif); font-weight: 600; font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.lrow__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lrow.is-off .lrow__name, .lrow.is-off .lrow__thumb { opacity: .5; }
+.lrow__side { display: contents; }
+.switch--row { flex-direction: column; gap: 3px; padding: 6px 14px 6px 4px; }
+.switch--row .switch__label { font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.lrow__actions { display: none; grid-column: 1 / -1; justify-content: flex-end; gap: 2px; padding: 0 8px 6px; margin-top: -4px; }
+.is-sorting .lrow__actions { display: flex; }
+
+.photo--square .photo__preview { aspect-ratio: 1 / 1; }
+
 /* ---------- Computer ---------- */
 @media (min-width: 760px) {
   .view--login { grid-template-columns: 1.1fr 1fr; }
@@ -459,6 +590,18 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .row { flex-direction: row; align-items: center; }
   .row__main { flex: 1; min-width: 0; padding: 12px 16px; }
   .row__actions { padding: 0 8px; margin-top: 0; }
+  .tabs__inner { padding: 16px 0; gap: 12px; }
+  .tabs__btn { min-height: 76px; font-size: 1.9rem; }
+  .lrow { display: flex; align-items: center; }
+  .lrow__main { flex: 1; min-width: 0; padding: 10px 16px; }
+  .lrow__side { display: flex; align-items: center; flex: none; gap: 14px; padding: 0 8px 0 0; }
+  .switch--row { flex-direction: row; gap: 10px; padding: 0; }
+  .switch--row .switch__label { font-size: .95rem; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .lrow__actions, .is-sorting .lrow__actions { display: flex; padding: 0; margin: 0; }
+  .lunch-sort { display: none; }
+  .box__head { padding: 14px 20px; }
+  .box__body { padding: 4px 20px 20px; }
+  .box .btn--block { width: auto; }
   .drawer__head, .drawer__body, .drawer__foot { padding-left: 28px; padding-right: 28px; }
   .modal__box { padding: 32px 30px 26px; }
   .toast { top: auto; bottom: 28px; transform: translate(-50%, 20px); }

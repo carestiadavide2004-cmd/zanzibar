@@ -11,7 +11,7 @@
     if (/\/admin$/.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d4a3a'/%3E%3Ctext x='16' y='22' font-size='17' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23faf6f2'%3EZ%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="admin.css?v=20261124">
+  <link rel="stylesheet" href="admin.css?v=20261130">
 </head>
 <body>
 
@@ -83,7 +83,122 @@
       </div>
     </header>
 
-    <main class="dash">
+    <!-- Schede: sito del bar (pausa pranzo) e menù -->
+    <nav class="tabs" role="tablist" aria-label="Cosa vuoi gestire">
+      <div class="tabs__inner">
+        <button class="tabs__btn" role="tab" id="tabBar" aria-controls="paneBar" aria-selected="false" tabindex="-1" data-tab="bar">
+          <span class="tabs__kicker">zanzibartorre.com</span>Sito bar
+        </button>
+        <button class="tabs__btn" role="tab" id="tabMenu" aria-controls="paneMenu" aria-selected="true" data-tab="menu">
+          <span class="tabs__kicker">Menù col QR</span>Menù
+        </button>
+      </div>
+    </nav>
+
+    <!-- ============ SCHEDA "SITO BAR" → PAUSA PRANZO ============ -->
+    <main class="dash" id="paneBar" role="tabpanel" aria-labelledby="tabBar" hidden>
+      <div class="dash__head">
+        <div>
+          <p class="eyebrow">Sito del bar</p>
+          <h1 class="title">Pausa <em>pranzo</em></h1>
+        </div>
+        <div class="dash__actions dash__actions--one">
+          <button class="btn btn--dark" type="button" id="lunchNewBtn">+ Piatto</button>
+        </div>
+      </div>
+
+      <div class="rotation" id="lunchRotation">
+        <p class="rotation__date">Ultimo cambio della rotazione: <strong id="lunchRotationDate">—</strong></p>
+        <p class="rotation__count" id="lunchCount"></p>
+        <p class="rotation__warn" id="lunchRotationWarn" role="status" hidden>Sono passati più di 15 giorni: aggiorna i piatti disponibili</p>
+      </div>
+
+      <!-- Offerta menù -->
+      <details class="box" id="offerBox">
+        <summary class="box__head">
+          <span class="box__title">Offerta menù</span>
+          <span class="box__state" id="offerState"></span>
+        </summary>
+        <form class="box__body" id="offerForm" novalidate>
+          <p class="muted box__intro">Sul sito si chiama <strong>“Primo + secondo + caffè”</strong>. Se il prezzo è vuoto, l'offerta non compare.</p>
+          <div class="field field--switch">
+            <label class="switch">
+              <input type="checkbox" name="offerActive">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span class="switch__label">Offerta attiva</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="offerPrice">Prezzo dell'offerta <span class="opt">facoltativo</span></label>
+            <div class="euro euro--short"><span aria-hidden="true">€</span><input type="text" id="offerPrice" name="offerPrice" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+          </div>
+          <p class="form-msg" id="offerMsg" role="alert"></p>
+          <button type="submit" class="btn btn--dark btn--block" id="offerSave">Salva l'offerta</button>
+        </form>
+      </details>
+
+      <!-- Ordini online -->
+      <details class="box" id="ordersBox">
+        <summary class="box__head">
+          <span class="box__title">Ordini online del pranzo</span>
+          <span class="box__state" id="ordersState"></span>
+        </summary>
+        <form class="box__body" id="ordersForm" novalidate>
+          <p class="muted box__intro">Se gli ordini sono spenti o gli orari sono vuoti, sul sito del bar non compare il pulsante per ordinare.</p>
+          <div class="field field--switch">
+            <label class="switch">
+              <input type="checkbox" name="ordersActive">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span class="switch__label">Ordini attivi</span>
+            </label>
+          </div>
+          <div class="hours-row">
+            <div class="field">
+              <label for="ordersFrom">Dalle</label>
+              <select id="ordersFrom" name="ordersFrom"></select>
+            </div>
+            <div class="field">
+              <label for="ordersTo">Alle</label>
+              <select id="ordersTo" name="ordersTo"></select>
+            </div>
+          </div>
+          <fieldset class="field">
+            <legend>Giorni</legend>
+            <div class="days" id="ordersDays"></div>
+          </fieldset>
+          <p class="form-msg" id="ordersMsg" role="alert"></p>
+          <button type="submit" class="btn btn--dark btn--block" id="ordersSave">Salva gli ordini</button>
+        </form>
+      </details>
+
+      <div class="lunch-bar" id="lunchToolbar">
+        <div class="segmented segmented--small" role="radiogroup" aria-label="Quali piatti vedere">
+          <label><input type="radio" name="lunchFilter" value="all" checked><span>Tutti</span></label>
+          <label><input type="radio" name="lunchFilter" value="available"><span>Solo disponibili</span></label>
+        </div>
+        <button type="button" class="link-btn lunch-sort" id="lunchSortBtn" aria-pressed="false" aria-controls="lunchGroups">Ordina o elimina piatti</button>
+      </div>
+
+      <div id="lunchGroups"></div>
+
+      <div class="empty" id="lunchEmpty" hidden>
+        <p class="empty__title">Nessun piatto nell'elenco</p>
+        <p class="muted">Importa la lista dei piatti della pausa pranzo (tutti senza prezzo e non disponibili: poi scegli tu quali ci sono) oppure aggiungi il primo piatto.</p>
+        <div class="empty__actions">
+          <button class="btn btn--dark" type="button" data-lunch-import>Importa i piatti della pausa pranzo</button>
+          <button class="btn btn--ghost" type="button" id="lunchEmptyNew">Nuovo piatto</button>
+        </div>
+      </div>
+      <p class="no-results muted" id="lunchNoResults" hidden>Nessun piatto disponibile: tocca l'interruttore dei piatti che ci sono in questa rotazione.</p>
+
+      <details class="tools">
+        <summary>Strumenti</summary>
+        <p class="muted">“Importa i piatti della pausa pranzo” crea la lista completa dei piatti, tutti senza prezzo e non disponibili. Funziona solo quando l'elenco è vuoto.</p>
+        <button class="btn btn--ghost" type="button" data-lunch-import>Importa i piatti della pausa pranzo</button>
+      </details>
+    </main>
+
+    <main class="dash" id="paneMenu" role="tabpanel" aria-labelledby="tabMenu">
       <!-- Compare solo se nel database c'è ancora il vecchio menu di esempio -->
       <div class="notice" id="legacyNotice" hidden>
         <p class="notice__title">Nel database c'è ancora il menù di esempio</p>
@@ -221,6 +336,82 @@
     </aside>
   </div>
 
+  <!-- ============ FORM PIATTO DELLA PAUSA PRANZO ============ -->
+  <div class="drawer" id="lunchDrawer" role="dialog" aria-modal="true" aria-labelledby="lunchFormTitle" hidden>
+    <div class="drawer__backdrop" data-close-lunch></div>
+    <aside class="drawer__panel">
+      <div class="drawer__head">
+        <div>
+          <p class="eyebrow" id="lunchFormEyebrow">Nuovo piatto</p>
+          <h2 class="drawer__title" id="lunchFormTitle">Pausa pranzo</h2>
+        </div>
+        <button class="drawer__close" data-close-lunch aria-label="Chiudi">&times;</button>
+      </div>
+
+      <form class="drawer__body" id="lunchForm" novalidate>
+        <div class="field">
+          <label for="lName">Nome del piatto *</label>
+          <input type="text" id="lName" name="name" maxlength="80" required placeholder="es. Amatriciana" autocomplete="off">
+        </div>
+
+        <fieldset class="field">
+          <legend>Gruppo *</legend>
+          <div class="segmented segmented--three">
+            <label><input type="radio" name="group" value="primo" checked><span>Primo</span></label>
+            <label><input type="radio" name="group" value="secondo"><span>Secondo</span></label>
+            <label><input type="radio" name="group" value="contorno"><span>Contorno</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="lPrice">Prezzo <span class="opt">facoltativo</span></label>
+          <div class="euro euro--short"><span aria-hidden="true">€</span><input type="text" id="lPrice" name="price" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+          <p class="field__hint">Se lo lasci vuoto, sul sito non compare nessun prezzo.</p>
+        </div>
+
+        <div class="field field--switch">
+          <label class="switch">
+            <input type="checkbox" id="lAvailable" name="available">
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="switch__label">Disponibile in questa rotazione</span>
+          </label>
+          <p class="field__hint">Solo i piatti disponibili compaiono sul sito del bar.</p>
+        </div>
+
+        <div class="field">
+          <span class="field__label" id="lPhotoLabel">Foto <span class="opt">facoltativa</span></span>
+          <div class="photo photo--square" id="lPhotoBox" aria-labelledby="lPhotoLabel">
+            <div class="photo__preview">
+              <img id="lPhotoImg" alt="Anteprima della foto del piatto" hidden>
+              <span class="photo__empty" id="lPhotoEmpty">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                Nessuna foto
+              </span>
+              <span class="photo__busy" id="lPhotoBusy" hidden>Preparazione…</span>
+            </div>
+            <div class="photo__side">
+              <div class="photo__actions">
+                <label class="btn btn--small photo__pick">
+                  <input type="file" id="lPhoto" accept="image/*" class="sr-only">
+                  <span id="lPhotoPickLabel">Scegli foto</span>
+                </label>
+                <button type="button" class="btn btn--small photo__remove" id="lPhotoRemove" hidden>Rimuovi</button>
+              </div>
+              <p class="field__hint" id="lPhotoHint">Puoi anche scattarla dal telefono: il pannello la rimpicciolisce da solo.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="form-msg" id="lunchFormMsg" role="alert"></p>
+      </form>
+
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--ghost" data-close-lunch>Annulla</button>
+        <button type="submit" form="lunchForm" class="btn btn--dark" id="lunchSaveBtn">Salva</button>
+      </div>
+    </aside>
+  </div>
+
   <!-- ============ FORM CATEGORIA ============ -->
   <div class="modal" id="categoryDialog" role="dialog" aria-modal="true" aria-labelledby="categoryFormTitle" hidden>
     <div class="modal__backdrop" data-close-category></div>
@@ -275,6 +466,6 @@
 
   <script src="../firebase-config.js?v=20261124b"></script>
   <script src="../data.js?v=20261124b"></script>
-  <script type="module" src="admin.js?v=20261124b"></script>
+  <script type="module" src="admin.js?v=20261130"></script>
 </body>
 </html>

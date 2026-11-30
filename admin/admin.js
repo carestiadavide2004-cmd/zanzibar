@@ -12,6 +12,7 @@ import {
 import {
   getFirestore, collection, doc, getDoc, getDocs, onSnapshot, addDoc, setDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { initPranzo } from "./pranzo.js?v=20261130";
 
 const $ = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
@@ -153,6 +154,7 @@ function start() {
   let items = [];
   let loaded = { categories: false, items: false };
   let unsubscribers = [];
+  let pranzo = null;   // scheda "Sito bar" → Pausa pranzo (file pranzo.js), creata in fondo a start()
 
   /* ---------- Autenticazione ---------- */
   const loginForm = $("#loginForm");
@@ -177,6 +179,7 @@ function start() {
     $("#userEmail").textContent = user.email;
     showView("app");
     listenMenu();
+    if (pranzo) unsubscribers.push(...pranzo.listen());
   });
 
   loginForm.addEventListener("submit", async (e) => {
@@ -547,7 +550,7 @@ function start() {
   }
   function closeLayer(el, delay) {
     el.classList.remove("is-open");
-    if (![itemDrawer, categoryDialog, confirmDialog].some((x) => x !== el && !x.hidden)) document.body.classList.remove("no-scroll");
+    if (!$$(".drawer, .modal").some((x) => x !== el && !x.hidden)) document.body.classList.remove("no-scroll");
     setTimeout(() => { if (!el.classList.contains("is-open")) el.hidden = true; }, delay);
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
   }
@@ -936,5 +939,10 @@ function start() {
     if (!confirmDialog.hidden) closeConfirm();
     else if (!categoryDialog.hidden) closeCategoryForm();
     else if (!itemDrawer.hidden) closeItemForm();
+  });
+
+  pranzo = initPranzo({
+    db, showToast, reportError, friendlyError, confirmed, askConfirm, openLayer, closeLayer,
+    loadImage, toBlob, blobToDataURL, esc
   });
 }
