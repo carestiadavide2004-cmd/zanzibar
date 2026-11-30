@@ -31,6 +31,15 @@ Le **foto dei prodotti** si scelgono nella modifica della voce (anche scattandol
 a 900px e le comprime in JPEG sotto i 150 KB, poi le salva nella collezione Firestore `photos` (un documento per voce,
 stesso ID). Sul sito si scaricano solo quando il cliente apre la scheda del prodotto; senza foto compare un segnaposto.
 
+### Scheda "Sito bar" → Pausa pranzo
+Nel pannello, in alto, ci sono due schede: **Menù** (si apre all'accesso) e **Sito bar**. In "Sito bar" si gestiscono
+i piatti della pausa pranzo del sito zanzibartorre.com (primi, secondi, contorni, prezzo facoltativo, disponibili
+in questa rotazione, foto), l'offerta "Primo + secondo + caffè" e gli orari degli ordini online.
+Il codice è in `admin/pranzo.js`; collezioni, campi e lettura dal sito del bar in **`PRANZO-DATI.md`**.
+
+Nella scheda prodotto del menù, toccando la foto si apre a tutto schermo (zoom con due dita, chiusura con X,
+Esc, tocco sullo sfondo o swipe verso il basso).
+
 Finché Firebase non risponde, o nel database c'è ancora il vecchio menù di esempio, il sito mostra il menù scritto in `data.js`.
 
 ## Aggiornare gli altri contenuti

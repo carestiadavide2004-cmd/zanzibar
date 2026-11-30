@@ -1,0 +1,152 @@
+# Pausa pranzo — dati per il sito del bar
+
+I dati della "Pausa pranzo" si gestiscono dal pannello del menù (`/admin`, scheda **Sito bar**)
+e stanno nel database Firestore del progetto **`zanzibar-torredepasseri`**.
+Il sito del bar (zanzibartorre.com) li **legge senza login**: le regole (`firestore.rules`)
+permettono a tutti di leggere queste collezioni e solo ai proprietari (Davide e Cristiano) di scriverle.
+
+> Le nuove regole vanno **pubblicate a mano** nella console Firebase (Firestore → Regole),
+> altrimenti il pannello dà "Permesso negato" e la lettura pubblica non funziona.
+
+## Collezioni
+
+### `lunchDishes` — un documento per piatto
+
+| Campo | Tipo | Significato |
+|---|---|---|
+| `name` | testo (1–80) | Nome del piatto, es. "Amatriciana" |
+| `group` | `"primo"` · `"secondo"` · `"contorno"` | Gruppo in cui mostrarlo |
+| `price` | numero (0–1000) oppure `null` | Prezzo in euro. **`null` = sul sito nessun prezzo** |
+| `available` | sì/no | **Solo i piatti con `true` vanno mostrati sul sito** (rotazione di ~15 giorni) |
+| `hasPhoto` | sì/no | `true` se c'è una foto caricata dal pannello (in `lunchThumbs` e `lunchPhotos`) |
+| `siteImage` | testo (`a-z`, `0-9`, `-`) o vuoto | Foto già presente nel sito del bar: `assets/img/<siteImage>-640.webp` e `-1280.webp` |
+| `order` | numero | Posizione dentro il gruppo (1, 2, 3…): ordinare dal più piccolo |
+| `createdAt`, `updatedAt` | data | Date di creazione e ultima modifica |
+
+**Quale foto mostrare:** se `hasPhoto` è `true` vale la foto caricata dal pannello;
+altrimenti, se `siteImage` non è vuoto, la foto del sito; altrimenti nessuna foto (icona).
+
+### `lunchThumbs/{id del piatto}` — foto piccola per l'elenco
+`data`: foto JPEG come data URL (`data:image/jpeg;base64,…`), quadrata 240×240 px, sotto i 25 KB.
+Si può mostrare direttamente: `<img src="(data)">`.
+
+### `lunchPhotos/{id del piatto}` — foto grande
+`data`: foto JPEG come data URL, lato lungo 900 px, sotto i 150 KB.
+**Da scaricare solo quando il cliente tocca la foto** (ogni foto è un documento da leggere a parte).
+
+### `lunchSettings/main` — impostazioni (un solo documento)
+
+Tutti i campi possono mancare (il documento nasce al primo salvataggio): usare i valori predefiniti.
+
+| Campo | Tipo | Predefinito | Significato |
+|---|---|---|---|
+| `rotationChangedAt` | data | — | Ultimo cambio della disponibilità dei piatti |
+| `offerActive` | sì/no | `false` | Offerta "Primo + secondo + caffè" attiva |
+| `offerPrice` | numero o `null` | `null` | Prezzo dell'offerta. **Mostrare l'offerta solo se `offerActive` è `true` e il prezzo c'è** |
+| `ordersActive` | sì/no | `false` | Ordini online del pranzo attivi |
+| `ordersFrom`, `ordersTo` | `"HH:MM"` (passi di 15 min) o `""` | `""` | Orario degli ordini, es. `"11:30"` – `"14:00"` (ora italiana) |
+| `ordersDays` | lista di numeri 0–6 | `[0,1,2,3,4,5,6]` | Giorni degli ordini: 0 = domenica, 1 = lunedì … 6 = sabato |
+| `updatedAt` | data | — | Ultima modifica |
+
+**Pulsante per ordinare:** mostrarlo solo se `ordersActive` è `true`, `ordersFrom` e `ordersTo` non sono vuoti
+e `ordersDays` non è vuoto (eventualmente anche solo nel giorno e nella fascia oraria giusti).
+
+## Lettura pubblica con l'API REST (senza login, senza librerie)
+
+Indirizzo base:
+
+```
+https://firestore.googleapis.com/v1/projects/zanzibar-torredepasseri/databases/(default)/documents
+```
+
+- Un documento: `GET …/documents/lunchSettings/main`
+- Una collezione: `GET …/documents/lunchDishes?pageSize=300`
+- Solo i piatti disponibili: `POST …/documents:runQuery` con il filtro su `available`
+  (nel codice qui sotto). L'ordinamento si fa nel browser, così non serve creare indici.
+
+Si può aggiungere `?key=<apiKey>` (la chiave pubblica di `firebase-config.js`), ma non è obbligatoria.
+Firestore restituisce i valori "incartati" per tipo (`stringValue`, `integerValue`, `doubleValue`,
+`booleanValue`, `nullValue`, `timestampValue`, `arrayValue`): la funzione `plain()` li trasforma in valori normali.
+
+```js
+const FS = "https://firestore.googleapis.com/v1/projects/zanzibar-torredepasseri/databases/(default)/documents";
+
+// { stringValue: "x" } → "x", { integerValue: "3" } → 3, { nullValue: null } → null …
+function plain(v) {
+  if (!v) return undefined;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) return new Date(v.timestampValue);
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(plain);
+  if ("mapValue" in v) return fields(v.mapValue.fields);
+  return undefined;
+}
+function fields(f) {
+  const out = {};
+  for (const k in f || {}) out[k] = plain(f[k]);
+  return out;
+}
+
+// Piatti disponibili, divisi per gruppo e ordinati
+async function piattiDisponibili() {
+  const res = await fetch(FS + ":runQuery", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: "lunchDishes" }],
+      where: { fieldFilter: { field: { fieldPath: "available" }, op: "EQUAL", value: { booleanValue: true } } }
+    } })
+  });
+  if (!res.ok) throw new Error("Firestore " + res.status);
+  const rows = await res.json();
+  const piatti = rows.filter((r) => r.document).map((r) => ({
+    id: r.document.name.split("/").pop(),
+    ...fields(r.document.fields)
+  }));
+  const ordina = (a, b) => (a.order - b.order) || a.name.localeCompare(b.name, "it");
+  return {
+    primi: piatti.filter((p) => p.group === "primo").sort(ordina),
+    secondi: piatti.filter((p) => p.group === "secondo").sort(ordina),
+    contorni: piatti.filter((p) => p.group === "contorno").sort(ordina)
+  };
+}
+
+// Impostazioni con i valori predefiniti
+async function impostazioniPranzo() {
+  const res = await fetch(FS + "/lunchSettings/main");
+  const s = res.ok ? fields((await res.json()).fields) : {};   // 404 = non ancora salvate
+  return {
+    offerActive: s.offerActive === true,
+    offerPrice: typeof s.offerPrice === "number" ? s.offerPrice : null,
+    ordersActive: s.ordersActive === true,
+    ordersFrom: s.ordersFrom || "",
+    ordersTo: s.ordersTo || "",
+    ordersDays: Array.isArray(s.ordersDays) ? s.ordersDays : [0, 1, 2, 3, 4, 5, 6]
+  };
+}
+
+// Foto piccola (per l'elenco) e grande (solo al tocco): restituiscono il data URL o null
+async function foto(collezione, id) {   // collezione: "lunchThumbs" oppure "lunchPhotos"
+  const res = await fetch(FS + "/" + collezione + "/" + encodeURIComponent(id));
+  return res.ok ? fields((await res.json()).fields).data || null : null;
+}
+```
+
+Esempio d'uso:
+
+```js
+const { primi, secondi, contorni } = await piattiDisponibili();
+const imp = await impostazioniPranzo();
+const mostraOfferta = imp.offerActive && imp.offerPrice !== null;                        // "Primo + secondo + caffè"
+const mostraOrdina = imp.ordersActive && imp.ordersFrom && imp.ordersTo && imp.ordersDays.length > 0;
+const prezzo = (p) => (p.price === null ? "" : "€ " + p.price.toFixed(2).replace(".", ","));
+const src = async (p) => p.hasPhoto ? await foto("lunchThumbs", p.id)
+  : p.siteImage ? "assets/img/" + p.siteImage + "-640.webp" : null;
+```
+
+**Privacy:** queste letture vanno a `firestore.googleapis.com` (Google). Nel sito del bar vanno
+indicate nella privacy (Firebase è già tra i servizi esterni) e, se si vuole zero richieste al caricamento,
+si possono fare solo quando la sezione `#pranzo` sta per comparire sullo schermo.
