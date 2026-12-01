@@ -43,3 +43,12 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - [x] Scheda: categoria, nome, descrizione se c'è, prezzi con etichetta; foto scaricata solo all'apertura, segnaposto con il nome se manca
 - [x] Scheda aperta + salvataggio dal pannello: descrizione e foto si aggiornano subito (firebase-menu.js passa `photoVer` = updatedAt della voce e rilegge la foto se è cambiato)
 - [x] Prove con gli emulatori a 390/768/1440: 60 prove ok (X, Esc, tocco fuori, swipe, indietro, zoom), nessun errore, nessuno scorrimento laterale
+
+# Progresso — Foto indicative per ogni voce (1/12/2026)
+
+- [ ] 1. Foto da Pexels (licenza gratuita, uso commerciale): una per voce, 4:3, img/menu/<voce>-640.webp e -1280.webp, credits.md
+- [ ] 2. foto-menu.js: ID della voce nel database (letto in sola lettura) → foto; riserva per nome (menù di data.js)
+- [ ] 3. Scheda prodotto: foto del pannello > foto indicativa (con "Foto indicativa") > segnaposto; fotocamera nella lista su tutte le voci con foto
+- [ ] 4. Pannello: anteprima della foto indicativa nella modifica di una voce senza foto caricata
+- [ ] 5. Prove con gli emulatori a 390/768/1440 (menù e pannello), almeno 10 schede
+- [ ] 6. Push e verifica di menu.zanzibartorre.com

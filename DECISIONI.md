@@ -47,3 +47,10 @@
 - Nessun giorno scelto = nessun giorno prenotabile: lo stato lo dice ("Nessun giorno scelto") e il salvataggio avvisa.
 - "Dalle" senza "Alle" (o il contrario) resta un errore: o tutti e due o nessuno.
 - Le regole non cambiano: accettavano già "" per gli orari e un sì/no per ordersActive.
+
+# Decisioni — Foto indicative (1/12/2026)
+
+- Fonte: Pexels. unsplash.com e la ricerca di pexels.com bloccano i programmi automatici (pagine anti-robot): non le aggiro.
+  Le foto si trovano con la ricerca web, l'autore si legge dalla pagina della foto, il file si scarica da images.pexels.com.
+- Voci prese dal database vero (45, lettura pubblica come un cliente qualsiasi) + i nomi di data.js per la riserva.
+- Una foto diversa per voce; se non c'è una foto credibile la voce resta senza (meglio il segnaposto che una foto sbagliata).
