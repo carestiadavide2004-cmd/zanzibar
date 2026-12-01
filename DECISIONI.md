@@ -54,3 +54,8 @@
   Le foto si trovano con la ricerca web, l'autore si legge dalla pagina della foto, il file si scarica da images.pexels.com.
 - Voci prese dal database vero (45, lettura pubblica come un cliente qualsiasi) + i nomi di data.js per la riserva.
 - Una foto diversa per voce; se non c'è una foto credibile la voce resta senza (meglio il segnaposto che una foto sbagliata).
+- Scelte guardando le foto: scartate quelle con bandiere, scritte, loghi (es. carta stampata, bicchiere con marchio) o che non mostrano il piatto.
+- Una foto senza pagina verificabile (licenza e autore non leggibili) è stata scartata.
+- Gin (Dyro, Gin Mare, Bulldog…): sono marchi, una foto di gin tonic generica non li rappresenta → senza foto.
+- Spritz particolari (Venturo, Beer, Ginger, Watermelon): nessuna foto credibile come spritz → senza foto.
+- Nomi dei file senza "(5 pz)": es. img/menu/nuggets-di-pollo-640.webp. Ritaglio 4:3 al centro, WebP q78 (640) e q72 (1280).

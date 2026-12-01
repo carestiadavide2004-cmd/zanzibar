@@ -46,7 +46,7 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 
 # Progresso — Foto indicative per ogni voce (1/12/2026)
 
-- [ ] 1. Foto da Pexels (licenza gratuita, uso commerciale): una per voce, 4:3, img/menu/<voce>-640.webp e -1280.webp, credits.md
+- [x] 1. Foto da Pexels: 23 voci su 45 (22 senza foto credibile, elenco in credits.md), 4:3, img/menu/<voce>-640.webp e -1280.webp, credits.md
 - [ ] 2. foto-menu.js: ID della voce nel database (letto in sola lettura) → foto; riserva per nome (menù di data.js)
 - [ ] 3. Scheda prodotto: foto del pannello > foto indicativa (con "Foto indicativa") > segnaposto; fotocamera nella lista su tutte le voci con foto
 - [ ] 4. Pannello: anteprima della foto indicativa nella modifica di una voce senza foto caricata
