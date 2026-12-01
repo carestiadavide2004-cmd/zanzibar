@@ -574,7 +574,8 @@ function start() {
   const photoRemove = $("#photoRemove");
   const PHOTO_HINT = photoHint.textContent;
   // saved: foto già salvata (data URL o null) · next: undefined = invariata, stringa = nuova, null = da rimuovere
-  let photo = { saved: null, next: undefined, token: 0, failed: false };
+  // indic: foto indicativa del sito (foto-menu.js), solo da mostrare: non si salva mai
+  let photo = { saved: null, next: undefined, token: 0, failed: false, indic: null };
 
   function setPhotoHint(text, kind) {
     photoHint.textContent = text;
@@ -594,11 +595,23 @@ function start() {
     $("#photoEmpty").hidden = has;
     photoRemove.hidden = !has;
     $("#photoPickLabel").textContent = has ? "Sostituisci" : "Scegli foto";
+    showIndicative(has ? null : photo.indic);
+  }
+
+  // Voce senza foto caricata: anteprima della foto indicativa che i clienti vedono sul menù
+  function showIndicative(name) {
+    const on = !!(name && window.ZanzibarFoto);
+    const img = $("#photoIndic");
+    if (on) img.src = window.ZanzibarFoto.src(name, "../").small; else img.removeAttribute("src");
+    img.hidden = !on;
+    $("#photoIndicTag").hidden = !on;
+    $("#photoIndicNote").hidden = !on;
+    if (on) $("#photoEmpty").hidden = true;
   }
 
   async function loadPhoto(item) {
     const token = ++photo.token;
-    photo = { saved: null, next: undefined, token, failed: false };
+    photo = { saved: null, next: undefined, token, failed: false, indic: null };
     photoInput.value = "";
     setPhotoHint(PHOTO_HINT);
     showPhoto(null);
@@ -608,6 +621,7 @@ function start() {
       const snap = await getDoc(doc(db, "photos", item.id));
       if (token !== photo.token) return;
       photo.saved = snap.exists() ? snap.data().data || null : null;
+      photo.indic = window.ZanzibarFoto ? window.ZanzibarFoto.trova(item.id, item.name) : null;
       if (photo.next === undefined) showPhoto(photo.saved);
     } catch (err) {
       if (token !== photo.token) return;

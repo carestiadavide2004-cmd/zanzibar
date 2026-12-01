@@ -63,3 +63,6 @@
 - Scheda: la scritta "Foto indicativa" compare anche nella foto a tutto schermo (sennò sembrerebbe il piatto vero).
 - Sul telefono la foto indicativa usa un riquadro 4:3 (le foto sono 4:3); le foto del pannello restano nel riquadro 4:5 di prima.
 - Se la foto del pannello non si scarica, la scheda prova la foto indicativa.
+- Pannello: la foto indicativa è solo un'anteprima (elemento a parte, non entra nel salvataggio). Compare se la voce non ha
+  una foto caricata, anche dopo "Rimuovi" (è quella che i clienti vedranno). Le voci nuove non la mostrano.
+- Frase sotto la foto nel pannello aggiornata: ora tutte le voci si aprono, non solo quelle con foto.
