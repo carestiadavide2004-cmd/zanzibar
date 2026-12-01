@@ -507,6 +507,24 @@ a { color: var(--ink); }
 .sheet-price small { font-size: .82rem; color: var(--muted); letter-spacing: .04em; }
 .sheet-price i { font-style: normal; color: var(--soft); }
 
+@media (max-width: 759.98px) { .sheet-media.is-wide { aspect-ratio: 4 / 3; } }
+
+/* foto indicativa (non è il piatto del locale): scritta piccola in basso a sinistra */
+.sheet-indic, .zoom-indic {
+  position: absolute; z-index: 2;
+  padding: 4px 9px; border-radius: 3px;
+  font-size: .66rem; font-weight: 400; letter-spacing: .12em; text-transform: uppercase;
+  background: rgba(20, 30, 24, .58); color: #faf6f2;
+  pointer-events: none;
+}
+.sheet-indic { left: 14px; bottom: 14px; }
+.zoom-indic {
+  left: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
+  opacity: 0; transition: opacity .3s var(--ease);
+}
+.zoom.is-open .zoom-indic { opacity: 1; }
+.sheet-indic[hidden], .zoom-indic[hidden] { display: none; }
+
 /* foto ingrandibile: piccola icona in basso a destra */
 .sheet-media.is-zoomable { cursor: zoom-in; }
 .sheet-zoom-hint {

@@ -79,11 +79,17 @@
 
   var CAMERA = '<svg class="item-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
+  // foto indicativa (foto-menu.js) della voce: per ID del database o, come riserva, per nome
+  function indicativeOf(v) {
+    return window.ZanzibarFoto ? window.ZanzibarFoto.trova(v.id, v.name) : null;
+  }
+
   function renderItem(v, cat) {
     var pt = priceText(v.prices);
     var k = sheetItems.length;
-    var photo = !!(v.hasPhoto && v.id);
-    sheetItems.push({ cat: cat.name, item: v });
+    var indic = indicativeOf(v);
+    var photo = !!(v.hasPhoto && v.id) || !!indic;   // fotocamera: foto del pannello o foto indicativa
+    sheetItems.push({ cat: cat.name, item: v, indic: indic });
     return '<article class="item' + (photo ? " has-photo" : "") + '" data-k="' + k + '" role="button" tabindex="0" aria-haspopup="dialog">' +
       '<div class="item-head">' +
         '<h3 class="item-name">' + esc(v.name) +
@@ -418,11 +424,15 @@
   /* ---------- SCHEDA PRODOTTO ---------- */
   // La foto si scarica solo quando si apre la scheda: il menu resta leggero.
   var sheet = $("#sheet"), card = $("#sheetCard"), sheetImg = $("#sheetImg"), sheetPh = $("#sheetPh");
+  var media = sheetImg.parentNode;
   var sheetOpen = false, sheetToken = 0, sheetReturn = null, sheetEntry = null;
   var desktop = window.matchMedia("(min-width: 760px)");
 
-  // la foto da mostrare: cambia se la voce ottiene, perde o sostituisce la foto
-  var photoKey = function (v) { return v.hasPhoto && v.id ? v.id + "@" + (v.photoVer || 0) : ""; };
+  // la foto da mostrare: cambia se la voce ottiene, perde o sostituisce la foto (o cambia foto indicativa)
+  var photoKey = function (e) { return (e.item.hasPhoto && e.item.id ? e.item.id + "@" + (e.item.photoVer || 0) : "") + "|" + (e.indic || ""); };
+  var sheetIndic = $("#sheetIndic");
+  // foto indicativa: srcset 640/1280, scheda larga circa metà della finestra sul computer
+  var SHEET_SIZES = "(min-width: 760px) 460px, 100vw";
 
   function openSheet(k) {
     var entry = sheetItems[k];
@@ -442,7 +452,7 @@
   // Scheda già aperta e menu aggiornato dal pannello: testi (e foto, se è cambiata) si aggiornano subito
   function refreshOpenSheet() {
     if (!sheetOpen || !sheetEntry) return;
-    var old = sheetEntry.item, k = -1;
+    var oldEntry = sheetEntry, old = oldEntry.item, k = -1;
     sheetItems.some(function (e, i) {
       var same = old.id ? e.item.id === old.id : e.cat === sheetEntry.cat && e.item.name === old.name;
       if (same) k = i;
@@ -450,7 +460,7 @@
     });
     if (k < 0) return;   // voce nascosta o eliminata: la scheda resta com'era finché non si chiude
     var entry = sheetItems[k];
-    fillSheet(entry, photoKey(entry.item) !== photoKey(old));
+    fillSheet(entry, photoKey(entry) !== photoKey(oldEntry));
     if (sheetReturn && !document.contains(sheetReturn)) sheetReturn = $('.item[data-k="' + k + '"]', menuEl);
   }
 
@@ -473,23 +483,46 @@
     if (!reloadPhoto) return;
 
     // Foto: parte nascosta sopra il segnaposto e compare in dissolvenza solo se si carica davvero.
-    // Le voci senza foto mostrano solo il segnaposto (nessuna richiesta al database).
+    // 1) foto caricata dal pannello  2) foto indicativa del sito (con la scritta)  3) segnaposto.
+    // Si scarica solo adesso, all'apertura della scheda.
     var token = ++sheetToken;
-    sheetImg.classList.remove("is-loaded");
-    sheetImg.parentNode.classList.remove("has-photo");
-    setZoomable(false);
-    sheetImg.removeAttribute("src");
+    clearSheetImg();
+    // sul telefono la foto indicativa (4:3) usa un riquadro 4:3: deciso prima del caricamento, la scheda non salta
+    media.classList.toggle("is-wide", !(v.hasPhoto && v.id) && !!entry.indic);
     getPhoto(v).then(function (src) {
-      if (!src || token !== sheetToken) return;
-      sheetImg.onload = function () {
-        if (token !== sheetToken) return;
-        sheetImg.classList.add("is-loaded");
-        sheetImg.parentNode.classList.add("has-photo");   // il segnaposto sfuma via: non traspare sotto la foto
-        setZoomable(true);
-      };
-      sheetImg.onerror = function () { sheetImg.removeAttribute("src"); };
-      sheetImg.src = src;
+      if (token !== sheetToken) return;
+      if (src) showSheetImg(token, src, null, false);
+      else if (entry.indic && window.ZanzibarFoto) {
+        var f = window.ZanzibarFoto.src(entry.indic);
+        showSheetImg(token, f.small, f, true);
+      }
     });
+  }
+
+  function clearSheetImg() {
+    sheetImg.onload = sheetImg.onerror = null;
+    sheetImg.classList.remove("is-loaded");
+    media.classList.remove("has-photo");
+    sheetIndic.hidden = true;
+    setZoomable(false);
+    sheetImg.removeAttribute("srcset");
+    sheetImg.removeAttribute("sizes");
+    sheetImg.removeAttribute("src");
+    delete sheetImg.dataset.zoom;
+  }
+
+  function showSheetImg(token, src, set, indicative) {
+    sheetImg.onload = function () {
+      if (token !== sheetToken) return;
+      sheetImg.classList.add("is-loaded");
+      media.classList.add("has-photo");   // il segnaposto sfuma via: non traspare sotto la foto
+      sheetIndic.hidden = !indicative;
+      setZoomable(true);
+    };
+    sheetImg.onerror = function () { if (token === sheetToken) clearSheetImg(); };
+    sheetImg.dataset.zoom = set ? set.large : src;   // a tutto schermo: la misura grande
+    if (set) { sheetImg.sizes = SHEET_SIZES; sheetImg.srcset = set.srcset; }
+    sheetImg.src = src;
   }
 
   function getPhoto(v) {
@@ -505,7 +538,7 @@
     sheet.classList.remove("is-open");
     card.style.transform = "";
     if (!drawer.classList.contains("is-open")) document.body.classList.remove("lock");
-    setTimeout(function () { if (!sheetOpen) { sheet.hidden = true; sheetImg.removeAttribute("src"); } }, 420);
+    setTimeout(function () { if (!sheetOpen) { sheet.hidden = true; clearSheetImg(); } }, 420);
     if (sheetReturn && document.contains(sheetReturn)) sheetReturn.focus({ preventScroll: true });
   }
   // chiusura da X, sfondo, Esc o swipe: torna indietro nella cronologia (così il tasto "indietro" resta coerente)
@@ -550,7 +583,6 @@
   /* ---------- FOTO A TUTTO SCHERMO ---------- */
   // Toccando la foto della scheda: sfondo scuro, zoom con due dita, chiusura con X, Esc,
   // tocco sullo sfondo o swipe verso il basso. Si muovono solo transform e opacity.
-  var media = sheetImg.parentNode;
   var zoom = $("#zoom"), zoomImg = $("#zoomImg"), zoomBg = $("#zoomBg"), zoomClose = $("#zoomClose");
   var zoomOpen = false;
   var Z = { s: 1, x: 0, y: 0 };     // scala e spostamento della foto
@@ -583,7 +615,8 @@
 
   function openZoom() {
     if (!sheetOpen || zoomOpen || !sheetImg.classList.contains("is-loaded")) return;
-    zoomImg.src = sheetImg.src;
+    zoomImg.src = sheetImg.dataset.zoom || sheetImg.currentSrc || sheetImg.src;
+    $("#zoomIndic").hidden = sheetIndic.hidden;
     zoomImg.alt = sheetImg.alt;
     Z = { s: 1, x: 0, y: 0 };
     applyZoom(false);

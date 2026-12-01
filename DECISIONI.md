@@ -60,3 +60,6 @@
 - Spritz particolari (Venturo, Beer, Ginger, Watermelon): nessuna foto credibile come spritz → senza foto.
 - Nomi dei file senza "(5 pz)": es. img/menu/nuggets-di-pollo-640.webp. Ritaglio 4:3 al centro, WebP q78 (640) e q72 (1280).
 - foto-menu.js: l'ID vince sul nome; il nome vale per data.js e per voci ricreate (es. menù reimportato con ID nuovi).
+- Scheda: la scritta "Foto indicativa" compare anche nella foto a tutto schermo (sennò sembrerebbe il piatto vero).
+- Sul telefono la foto indicativa usa un riquadro 4:3 (le foto sono 4:3); le foto del pannello restano nel riquadro 4:5 di prima.
+- Se la foto del pannello non si scarica, la scheda prova la foto indicativa.

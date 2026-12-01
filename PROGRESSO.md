@@ -48,7 +48,7 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 
 - [x] 1. Foto da Pexels: 23 voci su 45 (22 senza foto credibile, elenco in credits.md), 4:3, img/menu/<voce>-640.webp e -1280.webp, credits.md
 - [x] 2. foto-menu.js: ID della voce nel database (letto in sola lettura) → foto; riserva per nome (menù di data.js)
-- [ ] 3. Scheda prodotto: foto del pannello > foto indicativa (con "Foto indicativa") > segnaposto; fotocamera nella lista su tutte le voci con foto
+- [x] 3. Scheda prodotto: foto del pannello > foto indicativa (con "Foto indicativa") > segnaposto; fotocamera nella lista su tutte le voci con foto
 - [ ] 4. Pannello: anteprima della foto indicativa nella modifica di una voce senza foto caricata
 - [ ] 5. Prove con gli emulatori a 390/768/1440 (menù e pannello), almeno 10 schede
 - [ ] 6. Push e verifica di menu.zanzibartorre.com
