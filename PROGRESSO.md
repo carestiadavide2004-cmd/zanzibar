@@ -36,3 +36,10 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - [x] PRANZO-DATI.md: attive se ordersActive non è false; orari del pannello o apertura del bar
 - [x] firestore.rules NON cambiate (permettono già orari vuoti e il sì/no)
 - [x] Prove con gli emulatori a 390/768/1440: tutto ok, nessun errore, nessuno scorrimento laterale
+
+# Progresso — Scheda prodotto su tutte le voci (1/12/2026)
+
+- [x] Ogni voce (Food e Drink) apre la scheda: tutta la riga è un pulsante (Invio e Spazio), "›" a destra, fotocamera solo se c'è la foto
+- [x] Scheda: categoria, nome, descrizione se c'è, prezzi con etichetta; foto scaricata solo all'apertura, segnaposto con il nome se manca
+- [x] Scheda aperta + salvataggio dal pannello: descrizione e foto si aggiornano subito (firebase-menu.js passa `photoVer` = updatedAt della voce e rilegge la foto se è cambiato)
+- [x] Prove con gli emulatori a 390/768/1440: 60 prove ok (X, Esc, tocco fuori, swipe, indietro, zoom), nessun errore, nessuno scorrimento laterale

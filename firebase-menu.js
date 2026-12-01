@@ -39,7 +39,9 @@
             prices: Array.isArray(v.prices) ? v.prices : [],
             symbol: v.symbol || "",
             visible: v.visible !== false,
-            hasPhoto: v.hasPhoto === true
+            hasPhoto: v.hasPhoto === true,
+            // cambia a ogni salvataggio della voce: la scheda riscarica la foto (che può essere nuova)
+            photoVer: v.updatedAt && typeof v.updatedAt.toMillis === "function" ? v.updatedAt.toMillis() : 0
           };
         })
       };
@@ -73,10 +75,13 @@
 
     // Foto dei prodotti (collezione "photos", un documento per voce): lette una per volta,
     // solo quando si apre la scheda di quel prodotto, e tenute in memoria per le riaperture.
-    var photoCache = {};
+    // Se la voce è stata salvata di nuovo dal pannello (ver diverso) la foto si rilegge.
+    var photoCache = {}, photoVer = {};
     window.ZanzibarPhotos = {
-      get: function (id) {
+      get: function (id, ver) {
+        if (photoCache[id] && photoVer[id] !== (ver || 0)) delete photoCache[id];
         if (!photoCache[id]) {
+          photoVer[id] = ver || 0;
           photoCache[id] = fs.getDoc(fs.doc(db, "photos", id)).then(function (snap) {
             var data = snap.exists() ? snap.data().data : null;
             return typeof data === "string" && data.indexOf("data:image/") === 0 ? data : null;

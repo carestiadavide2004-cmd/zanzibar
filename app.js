@@ -75,22 +75,23 @@
   var menuLoaded = false;
   var revealed = {};   // categorie già comparse: non rifanno l'animazione a ogni aggiornamento
   var io = null, reveal = null;
-  var sheetItems = [];  // voci con foto, per aprire la scheda
+  var sheetItems = [];  // tutte le voci (Food e Drink): ognuna apre la sua scheda
 
   var CAMERA = '<svg class="item-cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
   function renderItem(v, cat) {
     var pt = priceText(v.prices);
-    var k = -1;
-    if (v.hasPhoto && v.id) { k = sheetItems.length; sheetItems.push({ cat: cat.name, item: v }); }
-    var open = k >= 0 ? ' data-k="' + k + '" role="button" tabindex="0" aria-haspopup="dialog"' : "";
-    return '<article class="item' + (k >= 0 ? " has-photo" : "") + '"' + open + ">" +
+    var k = sheetItems.length;
+    var photo = !!(v.hasPhoto && v.id);
+    sheetItems.push({ cat: cat.name, item: v });
+    return '<article class="item' + (photo ? " has-photo" : "") + '" data-k="' + k + '" role="button" tabindex="0" aria-haspopup="dialog">' +
       '<div class="item-head">' +
         '<h3 class="item-name">' + esc(v.name) +
           (v.symbol ? ' <span class="item-sym">' + esc(v.symbol) + "</span>" : "") +
-          (k >= 0 ? CAMERA + '<span class="sr-only"> (apri la foto)</span>' : "") +
+          (photo ? CAMERA + '<span class="sr-only"> (con foto)</span>' : "") +
         "</h3>" +
         (pt ? '<span class="item-price" aria-hidden="true">' + esc(pt) + '</span><span class="sr-only">' + esc(priceSpeech(v.prices)) + "</span>" : "") +
+        '<span class="item-go" aria-hidden="true">›</span>' +
       "</div>" +
       (v.desc ? '<p class="item-desc">' + esc(v.desc) + "</p>" : "") +
       "</article>";
@@ -151,6 +152,7 @@
     current.classList.add("is-active");
     moveBar(current);
     observeSections();
+    refreshOpenSheet();
   }
 
   // sposta la linea sotto la categoria attiva
@@ -416,15 +418,45 @@
   /* ---------- SCHEDA PRODOTTO ---------- */
   // La foto si scarica solo quando si apre la scheda: il menu resta leggero.
   var sheet = $("#sheet"), card = $("#sheetCard"), sheetImg = $("#sheetImg"), sheetPh = $("#sheetPh");
-  var sheetOpen = false, sheetToken = 0, sheetReturn = null;
+  var sheetOpen = false, sheetToken = 0, sheetReturn = null, sheetEntry = null;
   var desktop = window.matchMedia("(min-width: 760px)");
+
+  // la foto da mostrare: cambia se la voce ottiene, perde o sostituisce la foto
+  var photoKey = function (v) { return v.hasPhoto && v.id ? v.id + "@" + (v.photoVer || 0) : ""; };
 
   function openSheet(k) {
     var entry = sheetItems[k];
     if (!entry) return;
-    var v = entry.item;
-    var token = ++sheetToken;
     sheetReturn = document.activeElement;
+    fillSheet(entry, true);
+
+    card.style.transform = "";
+    card.scrollTop = 0;
+    sheet.hidden = false;
+    document.body.classList.add("lock");
+    sheetOpen = true;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { sheet.classList.add("is-open"); }); });
+    setTimeout(function () { var x = $(".sheet-close", sheet); if (x) x.focus({ preventScroll: true }); }, 50);
+  }
+
+  // Scheda già aperta e menu aggiornato dal pannello: testi (e foto, se è cambiata) si aggiornano subito
+  function refreshOpenSheet() {
+    if (!sheetOpen || !sheetEntry) return;
+    var old = sheetEntry.item, k = -1;
+    sheetItems.some(function (e, i) {
+      var same = old.id ? e.item.id === old.id : e.cat === sheetEntry.cat && e.item.name === old.name;
+      if (same) k = i;
+      return same;
+    });
+    if (k < 0) return;   // voce nascosta o eliminata: la scheda resta com'era finché non si chiude
+    var entry = sheetItems[k];
+    fillSheet(entry, photoKey(entry.item) !== photoKey(old));
+    if (sheetReturn && !document.contains(sheetReturn)) sheetReturn = $('.item[data-k="' + k + '"]', menuEl);
+  }
+
+  function fillSheet(entry, reloadPhoto) {
+    var v = entry.item;
+    sheetEntry = entry;
 
     $("#sheetCat").textContent = entry.cat;
     $("#sheetName").innerHTML = esc(v.name) + (v.symbol ? ' <span class="item-sym">' + esc(v.symbol) + "</span>" : "");
@@ -437,13 +469,16 @@
     }).join('<i aria-hidden="true">·</i>');
     $(".sheet-foot", sheet).hidden = !ps.length;
     $("#sheetPhName").textContent = v.name;
+    sheetImg.alt = v.name;
+    if (!reloadPhoto) return;
 
-    // Foto: parte nascosta sopra il segnaposto e compare in dissolvenza solo se si carica davvero
+    // Foto: parte nascosta sopra il segnaposto e compare in dissolvenza solo se si carica davvero.
+    // Le voci senza foto mostrano solo il segnaposto (nessuna richiesta al database).
+    var token = ++sheetToken;
     sheetImg.classList.remove("is-loaded");
     sheetImg.parentNode.classList.remove("has-photo");
     setZoomable(false);
     sheetImg.removeAttribute("src");
-    sheetImg.alt = v.name;
     getPhoto(v).then(function (src) {
       if (!src || token !== sheetToken) return;
       sheetImg.onload = function () {
@@ -455,24 +490,17 @@
       sheetImg.onerror = function () { sheetImg.removeAttribute("src"); };
       sheetImg.src = src;
     });
-
-    card.style.transform = "";
-    card.scrollTop = 0;
-    sheet.hidden = false;
-    document.body.classList.add("lock");
-    sheetOpen = true;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { sheet.classList.add("is-open"); }); });
-    setTimeout(function () { var x = $(".sheet-close", sheet); if (x) x.focus({ preventScroll: true }); }, 50);
   }
 
   function getPhoto(v) {
-    if (v.id && window.ZanzibarPhotos) return window.ZanzibarPhotos.get(v.id).catch(function () { return null; });
+    if (v.hasPhoto && v.id && window.ZanzibarPhotos) return window.ZanzibarPhotos.get(v.id, v.photoVer).catch(function () { return null; });
     return Promise.resolve(null);
   }
 
   function closeSheet() {
     if (!sheetOpen) return;
     sheetOpen = false;
+    sheetEntry = null;
     sheetToken++;
     sheet.classList.remove("is-open");
     card.style.transform = "";
