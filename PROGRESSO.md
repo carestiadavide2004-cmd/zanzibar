@@ -50,5 +50,5 @@ Lavoro iniziato il 30/11/2026. Si tocca solo la cartella "sito zanzibar".
 - [x] 2. foto-menu.js: ID della voce nel database (letto in sola lettura) → foto; riserva per nome (menù di data.js)
 - [x] 3. Scheda prodotto: foto del pannello > foto indicativa (con "Foto indicativa") > segnaposto; fotocamera nella lista su tutte le voci con foto
 - [x] 4. Pannello: anteprima della foto indicativa nella modifica di una voce senza foto caricata
-- [ ] 5. Prove con gli emulatori a 390/768/1440 (menù e pannello), almeno 10 schede
+- [x] 5. Prove con gli emulatori a 390/768/1440 (menù e pannello): 92 prove ok, 14 schede diverse (indicativa, senza foto, foto del pannello, voce rinominata, ID nuovo), nessun errore, nessuno scorrimento laterale, nessuna foto al caricamento
 - [ ] 6. Push e verifica di menu.zanzibartorre.com

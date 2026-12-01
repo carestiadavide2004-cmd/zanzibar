@@ -66,3 +66,4 @@
 - Pannello: la foto indicativa è solo un'anteprima (elemento a parte, non entra nel salvataggio). Compare se la voce non ha
   una foto caricata, anche dopo "Rimuovi" (è quella che i clienti vedranno). Le voci nuove non la mostrano.
 - Frase sotto la foto nel pannello aggiornata: ora tutte le voci si aprono, non solo quelle con foto.
+- Mango Spritz: ritaglio spostato in alto (al centro il bicchiere restava tagliato).
